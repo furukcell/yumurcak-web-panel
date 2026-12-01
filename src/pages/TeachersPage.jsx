@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Typography, Table, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Popconfirm } from 'antd';
+import { Typography, Table, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Popconfirm, Switch } from 'antd';
 import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined } from '@ant-design/icons';
 import { ref, onValue, get, update, query, orderByChild, equalTo } from 'firebase/database';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
@@ -202,7 +202,10 @@ export default function TeachersPage() {
       updates[`authKullaniciIndex/${authUid}`] = id;
       updates[`kresKullanicilari/${nextKresId}/ogretmenler/${id}`] = true;
       updates[`kullaniciKresleri/${id}/${nextKresId}`] = true;
-      if (oldTeacher.kresId && oldTeacher.kresId !== nextKresId) updates[`kresKullanicilari/${oldTeacher.kresId}/ogretmenler/${id}`] = null;
+      if (oldTeacher.kresId && oldTeacher.kresId !== nextKresId) {
+        updates[`kresKullanicilari/${oldTeacher.kresId}/ogretmenler/${id}`] = null;
+        updates[`kresKullanicilari/${oldTeacher.kresId}/yoneticiler/${id}`] = null;
+      }
 
       if (cleanNewUsername) updates[`kullaniciAdiIndex/${cleanNewUsername}`] = id;
       if (cleanOldUsername && cleanOldUsername !== cleanNewUsername) updates[`kullaniciAdiIndex/${cleanOldUsername}`] = null;
