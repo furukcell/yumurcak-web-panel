@@ -128,6 +128,7 @@ export default function BulkOnboardingPage() {
   const [sonuc, setSonuc] = useState(null);
   const [mevcutOgrenciSayisi, setMevcutOgrenciSayisi] = useState(0);
   const [ogrenciLimiti, setOgrenciLimiti] = useState(null);
+  const [kurumKapasitesi, setKurumKapasitesi] = useState(null);
 
   useEffect(() => {
     if (!kresId) return;
@@ -247,9 +248,10 @@ export default function BulkOnboardingPage() {
       message.error(hatalar[0]);
       return;
     }
-    if (ogrenciLimiti != null && mevcutOgrenciSayisi + toplamOgrenci > ogrenciLimiti) {
+    const etkinLimit = [ogrenciLimiti, kurumKapasitesi].filter((v) => v != null && v > 0).reduce((min, v) => Math.min(min, v), Infinity);
+    if (Number.isFinite(etkinLimit) && mevcutOgrenciSayisi + toplamOgrenci > etkinLimit) {
       message.error(
-        t('bulkOnboarding.studentLimit', { current: mevcutOgrenciSayisi, limit: ogrenciLimiti, adding: toplamOgrenci })
+        t('bulkOnboarding.studentLimit', { current: mevcutOgrenciSayisi, limit: etkinLimit, adding: toplamOgrenci })
       );
       return;
     }
