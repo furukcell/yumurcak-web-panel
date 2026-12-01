@@ -51,7 +51,7 @@ export default function SuperAdminCredentialsPdf() {
         const list = platform?.institutions || [];
         setInstitutions(list);
         const allUsers = userSnap.exists() ? Object.values(userSnap.val()) : [];
-        setUsers(allUsers.filter((u) => u && (u.rol === 'ogretmen' || u.rol === 'veli')));
+        setUsers(allUsers.filter((u) => u && (u.rol === 'ogretmen' || u.rol === 'veli' || u.rol === 'yonetici')));
         const initial = searchParams.get('kresId') || '';
         if (initial) setKresId(initial);
       })
@@ -90,7 +90,7 @@ export default function SuperAdminCredentialsPdf() {
     .filter((u) => u.kresId === kresId)
     .map((u) => ({
       key: u.id || u.uid || u.kullaniciAdi,
-      role: u.rol === 'ogretmen' ? 'Öğretmen' : 'Veli',
+      role: u.rol === 'ogretmen' ? 'Öğretmen' : u.rol === 'yonetici' ? 'Yönetici' : 'Veli',
       ad: u.ad || '—',
       telefon: getTelefon(u),
       kullaniciAdi: u.kullaniciAdi || '',
@@ -106,12 +106,14 @@ export default function SuperAdminCredentialsPdf() {
     let kurum = selectedInstitutionName;
     if (!exportRows.length) exportRows = collectDomCredentials().map((x, i) => ({ ...x, key: i, ad: '' }));
     if (!exportRows.length) {
-      message.info('Bu kurum için öğretmen/veli hesabı bulunamadı.');
+      message.info('Bu kurum için yönetici, öğretmen veya veli hesabı bulunamadı.');
       return;
     }
 
     const ogretmenler = exportRows.filter((x) => x.role === 'Öğretmen');
     const veliler = exportRows.filter((x) => x.role === 'Veli');
+    const yoneticiler = exportRows.filter((x) => x.role === 'Yönetici');
+    const logoUrl = selectedInstitution?.logoUrl || '';
     const tarih = new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long' }).format(new Date());
     const popup = window.open('', '_blank', 'width=1000,height=800');
     if (!popup) {
@@ -148,6 +150,8 @@ export default function SuperAdminCredentialsPdf() {
         .footer { margin-top: 24px; font-size: 10px; color: #98a2b3; text-align: center; }
       </style></head><body>
         <div class="header"><div class="brand">YUMURCAK</div><div class="title">Kurum Kullanıcı Bilgileri</div><div class="meta"><strong>Kurum:</strong> ${escapeHtml(kurum)} &nbsp; • &nbsp; <strong>Tarih:</strong> ${escapeHtml(tarih)}</div></div>
+        ${logoUrl ? `<img src="${escapeHtml(logoUrl)}" style="width:72px;height:72px;object-fit:contain;margin-bottom:12px" />` : ''}
+        ${tablo('Yönetici Hesapları', yoneticiler)}
         ${tablo('Öğretmen Hesapları', ogretmenler)}
         ${tablo('Veli Hesapları', veliler)}
         <div class="note"><strong>Güvenlik notu:</strong> Bu belge giriş bilgilerini içerir. Güvenli şekilde saklayın ve ilk girişten sonra şifrenin değiştirilmesini önerin.</div>
