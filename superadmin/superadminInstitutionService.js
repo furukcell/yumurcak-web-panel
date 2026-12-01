@@ -60,6 +60,7 @@ export async function createInstitution(form) {
       yoneticiId,
       yoneticiAd: `${String(form.yoneticiAd || '').trim()} ${String(form.yoneticiSoyad || '').trim()}`.trim(),
       yoneticiTelefon: String(form.yoneticiTelefon || '').trim(),
+      kapasite: Math.max(1, Number(form.kapasite) || 48),
       aktif: true,
       createdAt: now,
       updatedAt: now,
