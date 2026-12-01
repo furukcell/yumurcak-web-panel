@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import { Typography, Table, Button, Drawer, Form, Input, Select, Radio, Segmented, Tag, message, Empty, Space, Popconfirm } from 'antd';
-import { PlusOutlined, DeleteOutlined, TeamOutlined, BookOutlined, LinkOutlined, CalendarOutlined, SearchOutlined, FilterOutlined, EyeOutlined, EditOutlined, CheckCircleFilled, UserOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, TeamOutlined, BookOutlined, LinkOutlined, CalendarOutlined, SearchOutlined, FilterOutlined, EyeOutlined, EditOutlined, CheckCircleFilled, UserOutlined, PrinterOutlined } from '@ant-design/icons';
 import { ref, onValue, get, update } from 'firebase/database';
 import { database } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
@@ -395,11 +395,11 @@ export default function ChildrenPage() {
         .children-page .action-btn { color:#5b35b5;border-radius:9px; }
         .children-page .action-btn:hover { background:#eee5ff;color:#722ed1; }
         @media(max-width:1050px){.children-page .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-        @media(max-width:640px){.children-page .metric-grid{grid-template-columns:1fr 1fr;gap:8px}.children-page .metric-card{padding:12px;min-height:75px}.children-page .metric-icon{width:42px;height:42px;font-size:19px}.children-page .metric-value{font-size:20px}.children-page .children-head{flex-direction:column}}
+        @media print { body * { visibility:hidden !important; } .children-print-area, .children-print-area * { visibility:visible !important; } .children-print-area { position:absolute !important; left:0 !important; top:0 !important; width:100% !important; } .children-page .print-list-title { display:block !important; font-size:20px; font-weight:700; margin-bottom:12px; } .children-page .children-head, .children-page .metric-grid, .children-page .table-toolbar, .children-page .ant-table-pagination, .children-page .action-btn { display:none !important; } .children-page .ant-table { border:0 !important; } .children-page .ant-table-thead > tr > th { background:#eee !important; } }\n        .children-page .print-list-title { display:none; }\n        @media(max-width:640px){.children-page .metric-grid{grid-template-columns:1fr 1fr;gap:8px}.children-page .metric-card{padding:12px;min-height:75px}.children-page .metric-icon{width:42px;height:42px;font-size:19px}.children-page .metric-value{font-size:20px}.children-page .children-head{flex-direction:column}}
       `}</style>
       <div className="children-head">
         <div><Title level={3} style={{ margin: 0 }}>{t('children.title')}</Title><Text type="secondary">{t('children.subtitle', 'Kuruma kayıtlı çocukları yönetin, sınıflara atayın ve gelişimlerini takip edin.')}</Text></div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('children.add')}</Button>
+        <Space wrap><Button icon={<PrinterOutlined />} onClick={() => window.print()}>Listeyi Yazdır</Button><Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('children.add')}</Button></Space>
       </div>
 
       <div className="metric-grid">
@@ -420,7 +420,7 @@ export default function ChildrenPage() {
         <Space wrap><Input className="toolbar-search" prefix={<SearchOutlined />} placeholder={t('children.search')} allowClear value={aramaMetni} onChange={(e)=>setAramaMetni(e.target.value)} /><Button icon={<FilterOutlined />} onClick={()=>{setAramaMetni('');setDurumFilter('aktif');}}>Filtreleri sıfırla</Button></Space>
       </div>
 
-      <Table rowKey="id" loading={loading} columns={columns} dataSource={gorunenCocuklar} locale={{ emptyText: <Empty description={t('children.empty')} /> }} pagination={{ pageSize: 10 }} scroll={{ x: 1100 }} />
+      <div className="children-print-area"><div className="print-list-title">Çocuk Listesi</div><Table rowKey="id" loading={loading} columns={columns} dataSource={gorunenCocuklar} locale={{ emptyText: <Empty description={t('children.empty')} /> }} pagination={{ pageSize: 1000 }} scroll={{ x: 1100 }} /></div>
 
       <Drawer
         title={editingId ? t('children.edit') : t('children.new')}
