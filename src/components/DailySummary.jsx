@@ -1,11 +1,11 @@
 import React, { useEffect, useState } from 'react';
-import { Card, Typography, Spin, Empty, Progress, Tag } from 'antd';
-import { CheckSquareOutlined, CoffeeOutlined, CalendarOutlined, DownOutlined, UpOutlined } from '@ant-design/icons';
+import { Typography, Spin, Progress, Tag } from 'antd';
+import { ScheduleOutlined, CoffeeOutlined, CalendarOutlined, DownOutlined, UpOutlined, RightOutlined, PlusOutlined } from '@ant-design/icons';
 import { ref, onValue, query, orderByChild, equalTo } from 'firebase/database';
 import { database } from '../config/firebase';
 import { todayDateKey } from '../services/monthlyDocuments';
 import { toList, filterByKres, getChildId, isAbsentStatus, isSameDay, extractDate, getName, findClassName } from '../utils/statisticsHelpers';
-import { THEME, cardStyle } from '../theme';
+import { THEME } from '../theme';
 import { useTranslation } from 'react-i18next';
 
 const { Text, Title } = Typography;
@@ -144,7 +144,7 @@ function useTodayEvents(kresId) {
 // Kartın üstünde marka rengiyle (THEME.primary) ince bir çizgi + gövdede
 // aynı rengin çok soluk (%5 alfa) tonu ve hafif gölge — tüm kartlarda
 // (Günlük Özet + alttaki özet panelleri) tutarlı tek stil.
-function CardShell({ title, icon, loading, empty, emptyText, onSeeAll, children, tone = 'purple' }) {
+function CardShell({ title, icon, loading, empty, emptyText, onSeeAll, children, tone = 'purple', badge, actionLabel, onAction }) {
   return (
     <div className={`dashboard-daily-card dashboard-daily-card-${tone}`}>
       <div
@@ -157,17 +157,18 @@ function CardShell({ title, icon, loading, empty, emptyText, onSeeAll, children,
           <span className="dashboard-daily-card-icon">{icon}</span>
           <Text strong>{title}</Text>
         </div>
-        {onSeeAll && <span className="dashboard-daily-card-arrow">›</span>}
+        {badge ? <span className="dashboard-daily-badge">{badge}</span> : onSeeAll && <RightOutlined className="dashboard-daily-card-arrow" />}
       </div>
       <div className="dashboard-daily-card-body">
         {loading ? (
           <div className="dashboard-daily-loading"><Spin size="small" /></div>
         ) : empty ? (
-          <Empty
-            description={<Text type="secondary" className="dashboard-daily-empty-text">{emptyText}</Text>}
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            className="dashboard-daily-empty"
-          />
+          <div className="dashboard-daily-empty">
+            <span className="dashboard-daily-empty-text">{emptyText}</span>
+            {onAction && (
+              <button type="button" className="dashboard-daily-cta" onClick={onAction}><PlusOutlined /> {actionLabel}</button>
+            )}
+          </div>
         ) : (
           children
         )}
@@ -186,15 +187,16 @@ function AttendanceCard({ navigate, kresId }) {
   return (
     <CardShell
       title={t('dashboard.attendance')}
-      icon={<CheckSquareOutlined />}
-      tone="purple"
+      icon={<ScheduleOutlined />}
+      tone="orange"
+      badge={total && present === 0 ? t('dashboard.pending') : null}
       loading={loading}
       empty={!total}
       emptyText={t('dashboard.noChildren')}
       onSeeAll={() => navigate('/istatistik')}
     >
       <div className="dashboard-attendance-overview">
-        <Progress type="circle" percent={rate} size={48} strokeColor="#6c3deb" format={() => `${present}/${total}`} />
+        <Progress type="circle" percent={rate} size={64} strokeColor={THEME.primary} format={() => `${present}/${total}`} />
         <div>
           <Text strong className="dashboard-daily-main-value">{present} {t('dashboard.present')}</Text>
           <Text type="secondary" className="dashboard-daily-secondary-value">{absent} {t('dashboard.absent')}</Text>
@@ -243,6 +245,8 @@ function MealCard({ navigate, kresId }) {
       loading={loading}
       empty={!summary}
       emptyText={t('dashboard.noMeal')}
+      actionLabel={t('dashboard.addMeal', 'Menü gir')}
+      onAction={() => navigate('/yemek-listesi')}
       onSeeAll={() => navigate('/yemek-listesi')}
     >
       {summary && (
@@ -266,10 +270,12 @@ function EventCard({ navigate, kresId }) {
     <CardShell
       title={t('dashboard.event')}
       icon={<CalendarOutlined />}
-      tone="green"
+      tone="pink"
       loading={loading}
       empty={!events.length}
       emptyText={t('dashboard.noEvent')}
+      actionLabel={t('dashboard.addEvent', 'Etkinlik ekle')}
+      onAction={() => navigate('/etkinlikler')}
       onSeeAll={() => navigate('/etkinlikler')}
     >
       <div className="dashboard-event-list">
