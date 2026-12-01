@@ -23,7 +23,7 @@ export default function InstitutionCredentialsPrint({ kresId }) {
       for (const [indexKey, role] of roles) {
         const ids = Object.keys(indexes[indexKey] || {});
         const records = await Promise.all(ids.map(id => get(ref(database, `kullanicilar/${id}`)).then(s => s.exists() ? s.val() : null)));
-        records.filter(Boolean).forEach(u => rows.push({role, ad: [u.ad,u.soyad].filter(Boolean).join(' ') || u.ad || '—', username:u.kullaniciAdi || '—', password:u.sifre || 'Kayıtlı değil', phone:u.telefon || u.tel || '—', active:u.aktif !== false}));
+        records.filter(Boolean).forEach(u => rows.push({role, ad: u.adSoyad || u.adsoyad || u.isimSoyisim || u.fullName || u.name || [u.ad || u.isim, u.soyad || u.soyisim].filter(Boolean).join(' ') || '—', username:u.kullaniciAdi || '—', password:u.sifre || 'Kayıtlı değil', phone:u.telefon || u.tel || '—', active:u.aktif !== false}));
       }
       if (!rows.length) { message.info('Kurum hesabı bulunamadı.'); return; }
       const popup=window.open('','_blank','width=1000,height=800');
