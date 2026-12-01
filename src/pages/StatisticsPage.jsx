@@ -27,6 +27,7 @@ export default function StatisticsPage() {
   const kresId = kullanici?.kresId || null;
   const [raw, setRaw] = useState({});
   const [loading, setLoading] = useState(true);
+  const [institutionCapacity, setInstitutionCapacity] = useState(0);
 
   useEffect(() => {
     let mounted = true;
@@ -63,6 +64,11 @@ export default function StatisticsPage() {
   }, [kresId]);
 
   const stats = useMemo(() => buildStatistics(raw, kresId), [raw, kresId]);
+
+  useEffect(() => {
+    if (!kresId) { setInstitutionCapacity(0); return undefined; }
+    return onValue(ref(database, `kresler/${kresId}`), (snap) => setInstitutionCapacity(Number(snap.val()?.kapasite) || 0));
+  }, [kresId]);
 
   const items = [
     { key: 'genel', label: t('statistics.general'), children: <GeneralTab stats={stats} /> },
@@ -107,7 +113,12 @@ export default function StatisticsPage() {
           <Paragraph type="secondary" style={{ marginTop: 12 }}>{t('statistics.preparing')}</Paragraph>
         </div>
       ) : (
-        <Tabs items={items} />
+        <>
+          <Card className="statistics-panel" style={{ marginBottom: 16 }} title="Genel Kurum Doluluğu">
+            <ProgressLine label={`Aktif öğrenci: ${stats.totalChildren} / ${institutionCapacity || 'Kapasite tanımlanmamış'}`} percent={institutionCapacity > 0 ? Math.min(100, Math.round(stats.totalChildren / institutionCapacity * 100)) : 0} color={THEME.blue} />
+          </Card>
+          <Tabs items={items} />
+        </>
       )}
     </div>
   );
