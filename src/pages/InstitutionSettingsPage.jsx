@@ -63,7 +63,7 @@ export default function InstitutionSettingsPage() {
         ...form,
         ad: form.ad.trim(), adres: form.adres.trim(), telefon: form.telefon.trim(), email: form.email.trim(),
         yoneticiAd: form.yoneticiAd.trim(), yoneticiTelefon: form.yoneticiTelefon.trim(), whatsapp: form.whatsapp.trim(),
-        website: form.website.trim(), calismaSaatleri: form.calismaSaatleri.trim(), not: form.not.trim(),\n        ibanAdSoyad: form.ibanAdSoyad.trim(), iban: form.iban.trim().replace(/\\s+/g, '').toUpperCase(),
+        website: form.website.trim(), calismaSaatleri: form.calismaSaatleri.trim(), not: form.not.trim(),\n        ibanAdSoyad: form.ibanAdSoyad.trim(), iban: form.iban.trim().replace(/\s+/g, '').toUpperCase(),
         yoneticiId: kullanici?.uid || kullanici?.id || '', updatedAt: Date.now(),
       });
       message.success(t('institution.saved'));
