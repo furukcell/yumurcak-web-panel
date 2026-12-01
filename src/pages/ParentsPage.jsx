@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Typography, Table, Button, Drawer, Form, Input, Select, message, Empty, Tag, Popconfirm } from 'antd';
-import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined } from '@ant-design/icons';
+import { Typography, Table, Button, Drawer, Form, Input, Select, message, Empty, Tag, Popconfirm, Avatar } from 'antd';
+import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined, EditOutlined, UserOutlined, PhoneOutlined } from '@ant-design/icons';
 import { ref, onValue, get, update } from 'firebase/database';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { database } from '../config/firebase';
@@ -27,7 +27,7 @@ export default function ParentsPage() {
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
-  const [form] = Form.useForm();
+  const [aramaMetni, setAramaMetni] = useState('');\n  const [form] = Form.useForm();
 
   // ── Sınıf filtresi listesi ──────────────────────────────────────
   useEffect(() => {
@@ -265,9 +265,9 @@ export default function ParentsPage() {
   };
 
   const columns = [
-    { title: t('parents.name'), dataIndex: 'ad', key: 'ad' },
-    { title: t('parents.username'), dataIndex: 'kullaniciAdi', key: 'kullaniciAdi', render: (v) => `@${v}` },
-    { title: t('parents.phone'), dataIndex: 'telefon', key: 'telefon' },
+    { title: t('parents.name'), dataIndex: 'ad', key: 'ad', render: (v) => <Space size={10}><Avatar style={{ background: '#dcfce7', color: '#15803d', fontWeight: 700 }}>{(v || '?').charAt(0)}</Avatar><Text strong>{v}</Text></Space> },
+    { title: t('parents.username'), dataIndex: 'kullaniciAdi', key: 'kullaniciAdi', render: (v) => <Tag bordered={false} color='green'><UserOutlined /> @{v}</Tag> },
+    { title: t('parents.phone'), dataIndex: 'telefon', key: 'telefon', render: (v) => <span style={{ color: '#64748b' }}><PhoneOutlined style={{ marginRight: 8, color: '#16a34a' }} />{v}</span> },
     {
       title: t('parents.children'),
       key: 'cocuklar',
@@ -275,7 +275,7 @@ export default function ParentsPage() {
         r.cocuklar.length ? (
           <>
             {r.cocuklar.map((c) => (
-              <Tag key={c.id} color="purple" style={{ marginBottom: 4 }}>{c.ad}{c.sinifAd ? ` (${c.sinifAd})` : ''}</Tag>
+              <Tag key={c.id} bordered={false} color={['purple','blue','green','orange'][r.cocuklar.indexOf(c)%4]} style={{ marginBottom: 4 }}>{c.ad}{c.sinifAd ? ` · ${c.sinifAd}` : ''}</Tag>
             ))}
           </>
         ) : (
@@ -315,7 +315,7 @@ export default function ParentsPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('parents.add')}</Button>
       </div>
 
-      <div style={{ marginBottom: 16, maxWidth: 320 }}>
+      <Space wrap style={{ marginBottom: 16, width: '100%' }}>\n        <Input.Search placeholder={t('parents.filter')} allowClear style={{ width: 320 }} value={aramaMetni} onChange={e=>setAramaMetni(e.target.value)} />\n      <div style={{ maxWidth: 320 }}>
         <Select
           allowClear
           placeholder={t('parents.filter')}
