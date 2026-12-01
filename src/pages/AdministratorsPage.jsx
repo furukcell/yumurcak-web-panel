@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Typography, Table, Button, Drawer, Form, Input, Tag, message, Empty, Switch, Space, Popconfirm } from 'antd';
-import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, CrownOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Typography, Table, Button, Drawer, Form, Input, Tag, message, Empty, Switch, Space, Popconfirm, Avatar } from 'antd';
+import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, CrownOutlined, DeleteOutlined, EditOutlined, UserOutlined, PhoneOutlined } from '@ant-design/icons';
 import { ref, onValue, get, update } from 'firebase/database';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { database } from '../config/firebase';
@@ -249,9 +249,9 @@ export default function AdministratorsPage() {
         </Space>
       ),
     },
-    { title: t('administrators.username'), dataIndex: 'kullaniciAdi', key: 'kullaniciAdi', render: (v) => `@${v}` },
-    { title: t('administrators.phoneCol'), dataIndex: 'telefon', key: 'telefon' },
-    { title: t('administrators.status'), key: 'aktif', render: (_, r) => <Tag color={r.aktif ? 'green' : 'red'}>{r.aktif ? t('administrators.active') : t('administrators.inactive')}</Tag> },
+    { title: t('administrators.username'), dataIndex: 'kullaniciAdi', key: 'kullaniciAdi', render: (v) => <Tag bordered={false} color='purple'><UserOutlined /> @{v}</Tag> },
+    { title: t('administrators.phoneCol'), dataIndex: 'telefon', key: 'telefon', render: (v) => <span style={{ color: '#64748b' }}><PhoneOutlined style={{ marginRight: 8, color: '#7c3aed' }} />{v}</span> },
+    { title: t('administrators.status'), key: 'aktif', render: (_, r) => <Tag bordered={false} color={r.aktif ? 'success' : 'error'}>{r.aktif ? t('administrators.active') : t('administrators.inactive')}</Tag> },
     {
       title: '',
       key: 'sil',
