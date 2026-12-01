@@ -29,7 +29,7 @@ export default function InstitutionSettingsPage() {
   const [logoUrl, setLogoUrl] = useState('');
   const [exporting, setExporting] = useState(false);
 
-  const [form, setForm] = useState({ ad: '', adres: '', telefon: '', email: '', yoneticiAd: '', yoneticiTelefon: '', whatsapp: '', website: '', calismaSaatleri: '', not: '' });
+  const [form, setForm] = useState({ ad: '', adres: '', telefon: '', email: '', yoneticiAd: '', yoneticiTelefon: '', whatsapp: '', website: '', calismaSaatleri: '', not: '', ibanAdSoyad: '', iban: '' });
 
   useEffect(() => {
     let mounted = true;
@@ -42,7 +42,7 @@ export default function InstitutionSettingsPage() {
         setForm({
           ad: data.ad || '', adres: data.adres || '', telefon: data.telefon || '', email: data.email || '',
           yoneticiAd: data.yoneticiAd || buildAdminName(kullanici), yoneticiTelefon: data.yoneticiTelefon || kullanici?.telefon || '',
-          whatsapp: data.whatsapp || data.telefon || '', website: data.website || '', calismaSaatleri: data.calismaSaatleri || '', not: data.not || '',
+          whatsapp: data.whatsapp || data.telefon || '', website: data.website || '', calismaSaatleri: data.calismaSaatleri || '', not: data.not || '',\n          ibanAdSoyad: data.ibanAdSoyad || '', iban: data.iban || data.IBAN || data.bankaIban || data.hesapIban || '',
         });
       } catch {
         message.error(t('institution.loadError'));
@@ -63,7 +63,7 @@ export default function InstitutionSettingsPage() {
         ...form,
         ad: form.ad.trim(), adres: form.adres.trim(), telefon: form.telefon.trim(), email: form.email.trim(),
         yoneticiAd: form.yoneticiAd.trim(), yoneticiTelefon: form.yoneticiTelefon.trim(), whatsapp: form.whatsapp.trim(),
-        website: form.website.trim(), calismaSaatleri: form.calismaSaatleri.trim(), not: form.not.trim(),
+        website: form.website.trim(), calismaSaatleri: form.calismaSaatleri.trim(), not: form.not.trim(),\n        ibanAdSoyad: form.ibanAdSoyad.trim(), iban: form.iban.trim().replace(/\\s+/g, '').toUpperCase(),
         yoneticiId: kullanici?.uid || kullanici?.id || '', updatedAt: Date.now(),
       });
       message.success(t('institution.saved'));
@@ -163,7 +163,7 @@ export default function InstitutionSettingsPage() {
       <FormField label={t('institution.whatsapp')} value={form.whatsapp} onChange={(v) => setValue('whatsapp', v)} placeholder="05xx xxx xx xx" />
       <FormField label={t('institution.website')} value={form.website} onChange={(v) => setValue('website', v)} placeholder="https://..." />
       <FormField label={t('institution.hours')} value={form.calismaSaatleri} onChange={(v) => setValue('calismaSaatleri', v)} placeholder="08:00 - 18:00" />
-      <FormField label={t('institution.note')} value={form.not} onChange={(v) => setValue('not', v)} placeholder="Servis, kayıt, görüşme notu..." multiline />
+      <FormField label={t('institution.note')} value={form.not} onChange={(v) => setValue('not', v)} placeholder="Servis, kayıt, görüşme notu..." multiline />\n\n      <Card style={{ marginBottom: 16, borderColor: THEME.border }}>\n        <Title level={4} style={{ marginTop: 0 }}>Banka / IBAN Bilgileri</Title>\n        <Paragraph type=\"secondary\">Velilerin ödeme ekranında görüntüleyebileceği hesap bilgileri.</Paragraph>\n        <FormField label=\"Hesap sahibi adı soyadı\" value={form.ibanAdSoyad} onChange={(v) => setValue('ibanAdSoyad', v)} placeholder=\"Ad Soyad\" />\n        <FormField label=\"IBAN\" value={form.iban} onChange={(v) => setValue('iban', v)} placeholder=\"TR00 0000 0000 0000 0000 0000 00\" />\n      </Card>
 
       <Button type="primary" block loading={saving} onClick={save} style={{ height: 46, marginTop: 8 }}>{t('institution.save')}</Button>
     </div>
