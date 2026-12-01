@@ -186,72 +186,25 @@ export default function ClassesPage() {
   ];
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-        <div>
-          <Title level={3} style={{ margin: 0 }}>{t('classes.title')}</Title>
-          <Text type="secondary">{t('classes.subtitle')}</Text>
-        </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('classes.add')}</Button>
+    <div style={{padding:4}}>
+      <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:16,flexWrap:'wrap',marginBottom:24}}>
+        <div><Title level={2} style={{margin:0}}>{t('classes.title')}</Title><Text type="secondary">{t('classes.subtitle')}</Text></div>
+        <Button type="primary" size="large" icon={<PlusOutlined/>} onClick={openCreate} style={{borderRadius:12,height:44}}>{t('classes.add')}</Button>
       </div>
-
-      <div style={{ display: 'flex', gap: 24, marginBottom: 20, background: THEME.primarySoft, borderRadius: 16, padding: '14px 20px' }}>
-        <div><Text strong style={{ color: THEME.primary, fontSize: 22 }}>{classes.length}</Text><br /><Text type="secondary">{t('classes.classCount')}</Text></div>
-        <div><Text strong style={{ color: THEME.primary, fontSize: 22 }}>{toplamOgretmen}</Text><br /><Text type="secondary">{t('classes.teacherAssignments')}</Text></div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(210px,1fr))',gap:16,marginBottom:24}}>
+        {[{label:t('classes.classCount'),value:classes.length,icon:'📚',bg:'#f2eaff',color:'#6335c5',sub:'Kurumdaki toplam sınıf'},{label:t('classes.teacherAssignments'),value:toplamOgretmen,icon:'👩‍🏫',bg:'#e9f7ff',color:'#2368a8',sub:'Öğretmen atamaları'},{label:'Öğrenci',value:classes.reduce((sum,x)=>sum+(x.childCount||0),0),icon:'🧒',bg:'#e9fff4',color:'#188357',sub:'Sınıflara kayıtlı çocuk'}].map((m,i)=><div key={i} style={{background:m.bg,borderRadius:18,padding:20,border:'1px solid rgba(120,100,160,.10)'}}><div style={{fontSize:13,fontWeight:600,color:m.color,marginBottom:8}}>{m.icon} {m.label}</div><div style={{fontSize:30,fontWeight:750,color:m.color}}>{m.value}</div><div style={{fontSize:12,opacity:.7,marginTop:4}}>{m.sub}</div></div>)}
       </div>
-
-      <Table
-        rowKey="id"
-        loading={loading}
-        columns={columns}
-        dataSource={classes}
-        onRow={(record) => ({ onClick: () => openEdit(record), style: { cursor: 'pointer' } })}
-        locale={{ emptyText: <Empty description={t("classes.empty")} /> }}
-        pagination={{ pageSize: 10 }}
-      />
-
-      <Drawer
-        title={editingId ? t('classes.edit') : t('classes.newClass')}
-        open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
-        width={420}
-        extra={<Button type="primary" loading={saving} onClick={handleSave}>{editingId ? t('classes.update') : t('classes.create')}</Button>}
-      >
-        <Form form={form} layout="vertical">
-          <Form.Item name="ad" label={t('classes.name')} rules={[{ required: true, message: t('classes.nameRequired') }]}>
-            <Input placeholder="Örn: Papatya Sınıfı" />
-          </Form.Item>
-          <Form.Item name="yasGrubu" label={t('classes.ageGroup')} rules={[{ required: true, message: t('classes.ageRequired') }]}>
-            <Space wrap>
-              {YAS_GRUPLARI.map((item) => (
-                <YasChip key={item.key} item={item} form={form} />
-              ))}
-            </Space>
-          </Form.Item>
-          <Form.Item name="kapasite" label={t('classes.capacity')} tooltip={t('classes.capacityHint')}>
-            <InputNumber min={1} style={{ width: '100%' }} placeholder={t('classes.capacityPlaceholder')} />
-          </Form.Item>
-        </Form>
-
-        {editingId && (
-          <div style={{ marginTop: 24, borderTop: `1px solid ${THEME.border}`, paddingTop: 16 }}>
-            <Text strong>{t('classes.childrenInClass')} {childrenLoading ? '' : `(${classChildren.length})`}</Text>
-            {childrenLoading ? (
-              <div style={{ textAlign: 'center', marginTop: 12 }}><Spin /></div>
-            ) : classChildren.length === 0 ? (
-              <div style={{ marginTop: 8 }}><Text type="secondary">{t('classes.noChildren')}</Text></div>
-            ) : (
-              <div style={{ marginTop: 10 }}>
-                {classChildren.map((c) => (
-                  <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: `1px solid ${THEME.border}` }}>
-                    <Text>{c.ad}</Text>
-                    {c.yas && <Tag color="purple">{c.yas}</Tag>}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
+      {loading?<div style={{textAlign:'center',padding:48}}><Spin size="large"/></div>:classes.length===0?<div style={{background:'#fff',border:'1px solid #eee8f8',borderRadius:20,padding:48}}><Empty description={t('classes.empty')}/></div>:
+      <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(290px,1fr))',gap:18}}>
+        {classes.map((record,index)=>{const count=record.childCount||0;const cap=Number(record.kapasite)||0;const pct=cap?Math.min(100,Math.round(count/cap*100)):0;const pal=[{bg:'#f5efff',accent:'#8050dc'},{bg:'#eef8ff',accent:'#3692cf'},{bg:'#effbf5',accent:'#32a878'},{bg:'#fff7ed',accent:'#e59a3c'}][index%4];return <div key={record.id} onClick={()=>openEdit(record)} style={{cursor:'pointer',background:'#fff',border:'1px solid #ece8f4',borderRadius:20,overflow:'hidden',boxShadow:'0 4px 16px rgba(40,20,80,.035)'}}>
+          <div style={{padding:18,background:pal.bg,borderBottom:'1px solid #ece8f4'}}><div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center'}}><div style={{display:'flex',gap:12,alignItems:'center'}}><div style={{width:46,height:46,borderRadius:14,background:'#fff',display:'grid',placeItems:'center',fontSize:22}}>🏫</div><div><div style={{fontWeight:700,fontSize:16,color:'#262238'}}>{record.ad||t('classes.unnamed')}</div><div style={{marginTop:5,color:pal.accent,fontSize:12,fontWeight:600}}>{record.yasGrubu||t('classes.notSpecified')}</div></div></div><span style={{fontSize:12,color:pal.accent,background:'#fff',padding:'5px 10px',borderRadius:20,fontWeight:650}}>Düzenle ↗</span></div></div>
+          <div style={{padding:18}}><div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:12,marginBottom:18}}><div style={{padding:13,borderRadius:14,background:'#faf8fd'}}><div style={{color:'#9992a8',fontSize:12,marginBottom:6}}>🧒 Çocuklar</div><div style={{fontSize:21,fontWeight:700,color:'#332b47'}}>{count}</div></div><div style={{padding:13,borderRadius:14,background:'#faf8fd'}}><div style={{color:'#9992a8',fontSize:12,marginBottom:6}}>👩‍🏫 Öğretmen</div><div style={{fontSize:21,fontWeight:700,color:'#332b47'}}>{record.ogretmenIds?.length||0}</div></div></div>
+          <div style={{display:'flex',justifyContent:'space-between',fontSize:12,marginBottom:8}}><span style={{color:'#7e778d',fontWeight:600}}>Kapasite doluluğu</span><span style={{color:cap&&pct>=90?'#e05b5b':pal.accent,fontWeight:700}}>{cap?count+'/'+cap+' • %'+pct:t('classes.capacityNotEntered')}</span></div><div style={{height:8,borderRadius:10,background:'#f0edf5',overflow:'hidden'}}><div style={{height:'100%',width:(cap?pct:0)+'%',borderRadius:10,background:cap&&pct>=90?'#ed6868':pal.accent}}/></div></div>
+        </div>})}
+      </div>}
+      <Drawer title={editingId?t('classes.edit'):t('classes.newClass')} open={drawerOpen} onClose={()=>setDrawerOpen(false)} width={420} extra={<Button type="primary" loading={saving} onClick={handleSave}>{editingId?t('classes.update'):t('classes.create')}</Button>}>
+        <Form form={form} layout="vertical"><Form.Item name="ad" label={t('classes.name')} rules={[{required:true,message:t('classes.nameRequired')}]}><Input placeholder="Örn: Papatya Sınıfı"/></Form.Item><Form.Item name="yasGrubu" label={t('classes.ageGroup')} rules={[{required:true,message:t('classes.ageRequired')}]}><Space wrap>{YAS_GRUPLARI.map(item=><YasChip key={item.key} item={item} form={form}/>)}</Space></Form.Item><Form.Item name="kapasite" label={t('classes.capacity')} tooltip={t('classes.capacityHint')}><InputNumber min={1} style={{width:'100%'}} placeholder={t('classes.capacityPlaceholder')}/></Form.Item></Form>
+        {editingId&&<div style={{marginTop:24,borderTop:'1px solid '+THEME.border,paddingTop:16}}><Text strong>{t('classes.childrenInClass')} {childrenLoading?'':'('+classChildren.length+')'}</Text>{childrenLoading?<div style={{textAlign:'center',marginTop:12}}><Spin/></div>:classChildren.length===0?<div style={{marginTop:8}}><Text type="secondary">{t('classes.noChildren')}</Text></div>:<div style={{marginTop:10}}>{classChildren.map(c=><div key={c.id} style={{display:'flex',justifyContent:'space-between',padding:'8px 0',borderBottom:'1px solid '+THEME.border}}><Text>{c.ad}</Text>{c.yas&&<Tag color="purple">{c.yas}</Tag>}</div>)}</div>}</div>}
       </Drawer>
     </div>
   );
