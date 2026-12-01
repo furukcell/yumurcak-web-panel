@@ -139,9 +139,11 @@ export default function BulkOnboardingPage() {
     const cocukUnsub = onValue(ref(database, `kresCocuklari/${kresId}`), (snap) => {
       setMevcutOgrenciSayisi(snap.exists() ? Object.keys(snap.val()).length : 0);
     });
+    const kurumUnsub = onValue(ref(database, `kresler/${kresId}`), (snap) => setKurumKapasitesi(Number(snap.val()?.kapasite) || null));
     return () => {
       abonelikUnsub();
       cocukUnsub();
+      kurumUnsub();
     };
   }, [kresId]);
 
