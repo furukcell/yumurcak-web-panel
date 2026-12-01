@@ -119,8 +119,8 @@ function SectionTitle({ children }) {
 
 function StatBlock({ icon, value, label, color }) {
   return (
-    <Card size="small" className="statistics-stat-card" style={{ textAlign: 'center' }}>
-      <div className="statistics-stat-icon">{icon}</div>
+    <Card size="small" className="statistics-stat-card" style={{ textAlign: 'center', '--stat-accent': color }}>
+      <div className="statistics-stat-icon" style={{ background: `${color}18`, color }}>{icon}</div>
       <Statistic value={value} valueStyle={{ color, fontWeight: 900, fontSize: 22 }} />
       <Text type="secondary" style={{ fontWeight: 700, fontSize: 12 }}>{label}</Text>
     </Card>
