@@ -198,8 +198,8 @@ function TeacherTab({ teachers }) {
   return (
     <>
       <SectionTitle>{t('statistics.teacherClassUsage')}</SectionTitle>
-      {teachers.map((teacher) => (
-        <Card key={teacher.id} className="statistics-panel" style={{ marginBottom: 14 }}>
+      <div className="statistics-teacher-grid">{teachers.map((teacher) => (
+        <Card key={teacher.id} className="statistics-panel statistics-teacher-card" style={{ marginBottom: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <Text strong>{teacher.name}</Text>
@@ -214,7 +214,7 @@ function TeacherTab({ teachers }) {
             {t('statistics.missingReport', { status: teacher.reportCount < 5 ? t('statistics.followUp') : t('statistics.normal') })}
           </Paragraph>
         </Card>
-      ))}
+      ))}</div>
     </>
   );
 }
@@ -228,8 +228,8 @@ function ChildrenTab({ childList }) {
   return (
     <>
       <SectionTitle>{t('statistics.childDevelopmentRisk')}</SectionTitle>
-      {childList.map((child) => (
-        <Card key={child.id} style={{ ...cardStyle(), marginBottom: 14 }}>
+      <div className="statistics-child-grid">{childList.map((child) => (
+        <Card key={child.id} className="statistics-child-card" style={{ ...cardStyle(), marginBottom: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <Text strong>{child.name}</Text>
@@ -252,7 +252,7 @@ function ChildrenTab({ childList }) {
               : <Tag color="green">{t('statistics.noClearRisk')}</Tag>}
           </div>
         </Card>
-      ))}
+      ))}</div>
     </>
   );
 }
@@ -270,8 +270,8 @@ function RiskTab({ riskGroups }) {
   return (
     <>
       <SectionTitle>{t('statistics.riskList')}</SectionTitle>
-      {groupList.map((group) => (
-        <Card key={group.key} style={{ ...cardStyle(), marginBottom: 14 }} title={group.title}>
+      <div className="statistics-risk-grid">{groupList.map((group) => (
+        <Card key={group.key} className={`statistics-risk-card statistics-risk-${group.key}`} style={{ ...cardStyle(), marginBottom: 14 }} title={group.title}>
           {riskGroups[group.key].length ? (
             riskGroups[group.key].map((item, index) => (
               <div
@@ -289,7 +289,7 @@ function RiskTab({ riskGroups }) {
             <Text type="secondary">{group.empty}</Text>
           )}
         </Card>
-      ))}
+      ))}</div>
     </>
   );
 }
@@ -306,7 +306,7 @@ function ActivityTab({ entries }) {
       <Paragraph type="secondary" style={{ marginBottom: 12 }}>
         {t('statistics.activityDescription', { count: entries.length })}
       </Paragraph>
-      <Card className="statistics-panel">
+      <Card className="statistics-panel statistics-activity-card">
         {entries.map((entry, index) => (
           <div
             key={entry.id}
