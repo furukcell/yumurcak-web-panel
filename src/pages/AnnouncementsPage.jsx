@@ -122,7 +122,7 @@ export default function AnnouncementsPage() {
       <Card bordered={false} style={{borderRadius:16, boxShadow:'0 2px 12px rgba(25,25,50,.04)'}}>
         <div style={{display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap', marginBottom:16}}>
           <Text strong>Gönderilen Duyurular</Text>
-          <Segmented value={listFilter} onChange={setListFilter} options={[{label:'Tümü',value:'all'},{label:'Kurum',value:'all'},{label:'Veliler',value:'veli'},{label:'Sınıf',value:'sinif'},{label:'Öğretmen',value:'ogretmen'},{label:'Acil',value:'urgent'}]} />
+          <Segmented value={listFilter} onChange={setListFilter} options={[{label:'Tümü',value:'all'},{label:'Veliler',value:'veli'},{label:'Sınıf',value:'sinif'},{label:'Öğretmen',value:'ogretmen'},{label:'Acil',value:'urgent'}]} />
         </div>
         <List loading={loading} dataSource={filtered} locale={{emptyText:<Empty description="Bu filtrede duyuru bulunmuyor" />}} renderItem={(item)=>(
           <List.Item style={{padding:0,border:0,marginBottom:12}}>
