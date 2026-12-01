@@ -352,6 +352,14 @@ export default function ChildrenPage() {
     }
   };
 
+
+  const printColumns = [
+    { title: 'Çocuk Adı Soyadı', dataIndex: 'ad', key: 'ad' },
+    { title: 'Sınıf', dataIndex: 'sinifAd', key: 'sinifAd', render: (v) => v || '—' },
+    { title: 'Doğum Tarihi', dataIndex: 'dogumTarihi', key: 'dogumTarihi', render: (v) => formatChildBirthDate(v) },
+    { title: 'Veli', key: 'veliler', render: (_, r) => (r.veliler || []).map((v) => v.ad).join(', ') || '—' },
+  ];
+
   const columns = [
     { title: 'Ad Soyad', dataIndex: 'ad', key: 'ad', render: (v) => <Space><span className="child-avatar">{(v || '?').charAt(0).toLocaleUpperCase('tr')}</span><Text strong>{v}</Text></Space> },
     { title: t('children.class'), dataIndex: 'sinifAd', key: 'sinifAd', render: (v, r) => v ? <Tag className="class-pill" style={classColorMap[r.sinifId] || classColorPalette[0]}><BookOutlined /> {v}</Tag> : <Text type="secondary">{t('children.notSpecified')}</Text> },
@@ -395,7 +403,7 @@ export default function ChildrenPage() {
         .children-page .action-btn { color:#5b35b5;border-radius:9px; }
         .children-page .action-btn:hover { background:#eee5ff;color:#722ed1; }
         @media(max-width:1050px){.children-page .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
-        @media print { @page { size: A4 landscape; margin: 8mm; } body * { visibility:hidden !important; } .children-print-area, .children-print-area * { visibility:visible !important; } .children-print-area { position:absolute !important; left:0 !important; top:0 !important; width:100% !important; max-width:100% !important; } .children-page .print-list-title { display:block !important; font-size:16pt !important; margin:0 0 5mm !important; } .children-page .children-head, .children-page .metric-grid, .children-page .table-toolbar, .children-page .ant-table-pagination, .children-page .action-btn { display:none !important; } .children-print-area .ant-table-container, .children-print-area table { width:100% !important; table-layout:auto !important; } .children-print-area .ant-table-content { overflow:visible !important; } .children-print-area th,.children-print-area td { padding:4px 5px !important; font-size:8pt !important; line-height:1.2 !important; white-space:normal !important; overflow-wrap:anywhere !important; } .children-print-area tr { break-inside:avoid !important; page-break-inside:avoid !important; } .children-print-area .ant-table { border:0 !important; } .children-print-area .ant-table-thead > tr > th { background:#eee !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; } }\n.children-page .print-list-title { display:none; }\n        @media(max-width:640px){.children-page .metric-grid{grid-template-columns:1fr 1fr;gap:8px}.children-page .metric-card{padding:12px;min-height:75px}.children-page .metric-icon{width:42px;height:42px;font-size:19px}.children-page .metric-value{font-size:20px}.children-page .children-head{flex-direction:column}}
+        @media print { @page { size: A4 landscape; margin: 8mm; } body * { visibility:hidden !important; } .children-print-area, .children-print-area * { visibility:visible !important; } .children-print-area { position:absolute !important; left:0 !important; top:0 !important; width:100% !important; max-width:100% !important; } .children-page .print-list-title { display:block !important; font-size:16pt !important; margin:0 0 5mm !important; } .children-page .children-head, .children-page .metric-grid, .children-page .table-toolbar, .children-page .ant-table-pagination, .children-page .action-btn, .children-page .screen-child-table { display:none !important; } .children-page .print-child-table { display:block !important; } .children-print-area .ant-table-container, .children-print-area table { width:100% !important; table-layout:auto !important; } .children-print-area .ant-table-content { overflow:visible !important; } .children-print-area th,.children-print-area td { padding:4px 5px !important; font-size:8pt !important; line-height:1.2 !important; white-space:normal !important; overflow-wrap:anywhere !important; } .children-print-area tr { break-inside:avoid !important; page-break-inside:avoid !important; } .children-print-area .ant-table { border:0 !important; } .children-print-area .ant-table-thead > tr > th { background:#eee !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; } }\n.children-page .print-list-title { display:none; } .children-page .print-child-table { display:none; }\n        @media(max-width:640px){.children-page .metric-grid{grid-template-columns:1fr 1fr;gap:8px}.children-page .metric-card{padding:12px;min-height:75px}.children-page .metric-icon{width:42px;height:42px;font-size:19px}.children-page .metric-value{font-size:20px}.children-page .children-head{flex-direction:column}}
       `}</style>
       <div className="children-head">
         <div><Title level={3} style={{ margin: 0 }}>{t('children.title')}</Title><Text type="secondary">{t('children.subtitle', 'Kuruma kayıtlı çocukları yönetin, sınıflara atayın ve gelişimlerini takip edin.')}</Text></div>
@@ -420,7 +428,7 @@ export default function ChildrenPage() {
         <Space wrap><Input className="toolbar-search" prefix={<SearchOutlined />} placeholder={t('children.search')} allowClear value={aramaMetni} onChange={(e)=>setAramaMetni(e.target.value)} /><Button icon={<FilterOutlined />} onClick={()=>{setAramaMetni('');setDurumFilter('aktif');}}>Filtreleri sıfırla</Button></Space>
       </div>
 
-      <div className="children-print-area"><div className="print-list-title">Çocuk Listesi</div><Table rowKey="id" loading={loading} columns={columns} dataSource={gorunenCocuklar} locale={{ emptyText: <Empty description={t('children.empty')} /> }} pagination={{ pageSize: 1000 }} scroll={{ x: 1100 }} /></div>
+      <div className="children-print-area"><div className="print-list-title">Çocuk Listesi</div><div className="screen-child-table"><Table rowKey="id" loading={loading} columns={columns} dataSource={gorunenCocuklar} locale={{ emptyText: <Empty description={t('children.empty')} /> }} pagination={{ pageSize: 1000 }} scroll={{ x: 1100 }} /></div><div className="print-child-table"><Table rowKey="id" columns={printColumns} dataSource={gorunenCocuklar} pagination={false} /></div></div>
 
       <Drawer
         title={editingId ? t('children.edit') : t('children.new')}
