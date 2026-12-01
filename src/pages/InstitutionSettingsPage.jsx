@@ -167,7 +167,10 @@ export default function InstitutionSettingsPage() {
       <FormField label={t('institution.hours')} value={form.calismaSaatleri} onChange={(v) => setValue('calismaSaatleri', v)} placeholder="08:00 - 18:00" />
       <FormField label={t('institution.note')} value={form.not} onChange={(v) => setValue('not', v)} placeholder="Servis, kayıt, görüşme notu..." multiline />
 
-      <Card style={{ marginBottom: 16, borderColor: THEME.border }}>\n        <Title level={4} style={{ marginTop: 0 }}>Banka / IBAN Bilgileri</Title>\n        <Paragraph type="secondary">Velilerin ödeme ekranında görüntüleyebileceği hesap bilgileri.</Paragraph>\n        <FormField label="Hesap sahibi adı soyadı" value={form.ibanAdSoyad} onChange={(v) => setValue('ibanAdSoyad', v)} placeholder="Ad Soyad" />
+      <Card style={{ marginBottom: 16, borderColor: THEME.border }}>
+        <Title level={4} style={{ marginTop: 0 }}>Banka / IBAN Bilgileri</Title>
+        <Paragraph type="secondary">Velilerin ödeme ekranında görüntüleyebileceği hesap bilgileri.</Paragraph>
+        <FormField label="Hesap sahibi adı soyadı" value={form.ibanAdSoyad} onChange={(v) => setValue('ibanAdSoyad', v)} placeholder="Ad Soyad" />
         <FormField label="IBAN" value={form.iban} onChange={(v) => setValue('iban', v)} placeholder="TR00 0000 0000 0000 0000 0000 00" />
       </Card>
 
