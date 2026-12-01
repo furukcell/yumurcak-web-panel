@@ -119,21 +119,21 @@ export default function AnnouncementsPage() {
         <Card size="small"><Statistic title="Veli Duyuruları" value={announcements.filter(a=>a.targetRole==='veli'||a.targetRole==='sinif').length} prefix={<UserOutlined style={{color:'#16a34a'}} />} /></Card>
         <Card size="small"><Statistic title="Öğretmen Duyuruları" value={announcements.filter(a=>a.targetRole==='ogretmen'||a.targetRole==='all').length} prefix={<ReadOutlined style={{color:'#0ea5e9'}} />} /></Card>
       </div>
-      <Card bordered={false} style={{borderRadius:16, boxShadow:'0 2px 12px rgba(25,25,50,.04)'}}>
-        <div style={{display:'flex', justifyContent:'space-between', gap:12, alignItems:'center', flexWrap:'wrap', marginBottom:16}}>
-          <Text strong>Gönderilen Duyurular</Text>
+      <Card bordered={false} style={{borderRadius:18, boxShadow:'0 4px 18px rgba(25,25,50,.05)', padding:4}}>
+        <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'center',flexWrap:'wrap',marginBottom:18}}>
+          <div><Title level={5} style={{margin:0}}>Gönderilen Duyurular</Title><Text type="secondary" style={{fontSize:12}}>Duyuruları hedef kitleye göre görüntüleyin</Text></div>
           <Segmented value={listFilter} onChange={setListFilter} options={[{label:'Tümü',value:'all'},{label:'Veliler',value:'veli'},{label:'Sınıf',value:'sinif'},{label:'Öğretmen',value:'ogretmen'},{label:'Acil',value:'urgent'}]} />
         </div>
         <List loading={loading} dataSource={filtered} locale={{emptyText:<Empty description="Bu filtrede duyuru bulunmuyor" />}} renderItem={(item)=>(
-          <List.Item style={{padding:0,border:0,marginBottom:12}}>
-            <div onClick={()=>openEdit(item)} style={{cursor:'pointer',width:'100%',padding:'16px 18px',background:item.priority==='urgent'?'#fff7f7':'#fff',border:'1px solid '+(item.priority==='urgent'?'#fecaca':'#e8eaf2'),borderLeft:'4px solid '+(item.priority==='urgent'?'#ef4444':'#7046e8'),borderRadius:13,transition:'all .15s'}}>
-              <div style={{display:'flex',justifyContent:'space-between',gap:12,alignItems:'flex-start',flexWrap:'wrap'}}>
+          <List.Item style={{padding:0,border:0,marginBottom:14}}>
+            <div onClick={()=>openEdit(item)} style={{cursor:'pointer',width:'100%',padding:'20px 22px',background:item.priority==='urgent'?'linear-gradient(135deg,#fff7f7,#fff)':'linear-gradient(135deg,#fff,#fafaff)',border:'1px solid '+(item.priority==='urgent'?'#fecaca':'#e8eaf2'),borderLeft:'5px solid '+(item.priority==='urgent'?'#ef4444':'#7046e8'),borderRadius:16,transition:'all .18s',boxShadow:'0 2px 8px rgba(20,20,40,.025)'}}>
+              <div style={{display:'flex',justifyContent:'space-between',gap:16,alignItems:'flex-start',flexWrap:'wrap'}}>
                 <div style={{minWidth:0,flex:1}}>
-                  <div style={{display:'flex',alignItems:'center',gap:8,flexWrap:'wrap',marginBottom:6}}><Text strong style={{fontSize:15}}>{item.title||item.baslik}</Text>{item.priority==='urgent'&&<Tag color="red">Acil</Tag>}</div>
-                  <Paragraph type="secondary" ellipsis={{rows:2}} style={{marginBottom:8}}>{item.message||item.icerik}</Paragraph>
-                  <Space wrap size={8}><Tag color={item.targetRole==='sinif'?'blue':item.targetRole==='veli'?'green':item.targetRole==='ogretmen'?'orange':'purple'}>{targetLabel(item)}</Tag><Text type="secondary" style={{fontSize:12}}>{item.senderName||''}{item.senderName?' · ':''}{item.createdAt?new Date(item.createdAt).toLocaleDateString('tr-TR'):''}</Text></Space>
+                  <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:8}}><Text strong style={{fontSize:16,color:'#26243a'}}>{item.title||item.baslik}</Text>{item.priority==='urgent'&&<Tag color="red" icon={<ExclamationCircleOutlined />}>Acil</Tag>}</div>
+                  <Paragraph type="secondary" ellipsis={{rows:3}} style={{marginBottom:12,lineHeight:1.65}}>{item.message||item.icerik}</Paragraph>
+                  <Space wrap size={[8,8]}><Tag icon={item.targetRole==='sinif'?<TeamOutlined />:item.targetRole==='veli'?<UserOutlined />:item.targetRole==='ogretmen'?<ReadOutlined />:<NotificationOutlined />} color={item.targetRole==='sinif'?'blue':item.targetRole==='veli'?'green':item.targetRole==='ogretmen'?'orange':'purple'}>{targetLabel(item)}</Tag><Text type="secondary" style={{fontSize:12}}>{item.senderName||''}{item.senderName?' · ':''}{item.createdAt?new Date(item.createdAt).toLocaleDateString('tr-TR'):''}</Text></Space>
                 </div>
-                <Button type="text" icon={<EditOutlined />} aria-label="Duyuruyu düzenle" />
+                <Button type="default" shape="circle" icon={<EditOutlined />} aria-label="Duyuruyu düzenle" />
               </div>
             </div>
           </List.Item>
