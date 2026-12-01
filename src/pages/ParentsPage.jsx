@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Typography, Table, Button, Drawer, Form, Input, Select, message, Empty, Tag, Popconfirm, Avatar, Space } from 'antd';
-import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined, EditOutlined, UserOutlined, PhoneOutlined } from '@ant-design/icons';
+import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined, EditOutlined, UserOutlined, PhoneOutlined, PrinterOutlined } from '@ant-design/icons';
 import { ref, onValue, get, update } from 'firebase/database';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { database } from '../config/firebase';
@@ -313,7 +313,7 @@ export default function ParentsPage() {
           <Title level={3} style={{ margin: 0 }}>{t('parents.title')}</Title>
           <Text type="secondary">{t('parents.summary', { count: veliler.length })}</Text>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('parents.add')}</Button>
+        <Space><Button icon={<PrinterOutlined />} onClick={() => window.print()}>Listeyi Yazdır</Button><Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('parents.add')}</Button></Space>
       </div>
 
       <Space wrap style={{ marginBottom: 16, width: '100%' }}>
