@@ -182,6 +182,17 @@ export default function ChildrenPage() {
   const etkinLimit = [ogrenciLimiti, kurumKapasitesi].filter((v) => v != null && v > 0).reduce((min, v) => Math.min(min, v), Infinity);
   const limitDoldu = Number.isFinite(etkinLimit) && aktifCocuklar.length >= etkinLimit;
 
+  // Sınıf etiket renkleri: alfabetik sınıf sırasına göre mor, yeşil, turuncu, mavi döngüsü.
+  const classColorPalette = [
+    { bg: '#F3E8FF', border: '#DCC7FF', color: '#7C3AED' },
+    { bg: '#DCFCE7', border: '#BBF7D0', color: '#15803D' },
+    { bg: '#FFEDD5', border: '#FED7AA', color: '#C2410C' },
+    { bg: '#DBEAFE', border: '#BFDBFE', color: '#1D4ED8' },
+  ];
+  const classColorMap = Object.fromEntries(
+    [...siniflar].sort((a, b) => (a.ad || '').localeCompare(b.ad || '', 'tr'))
+      .map((s, i) => [s.id, classColorPalette[i % classColorPalette.length]])
+  );
   const gorunenCocuklar = children.filter((c) => {
     if (durumFilter === 'tumu') { /* devam */ }
     else if (durumFilter === 'ayrildi' && c.durum !== 'ayrildi') return false;
@@ -343,7 +354,7 @@ export default function ChildrenPage() {
 
   const columns = [
     { title: 'Ad Soyad', dataIndex: 'ad', key: 'ad', render: (v) => <Space><span className="child-avatar">{(v || '?').charAt(0).toLocaleUpperCase('tr')}</span><Text strong>{v}</Text></Space> },
-    { title: t('children.class'), dataIndex: 'sinifAd', key: 'sinifAd', render: (v) => v ? <Tag className="class-pill"><BookOutlined /> {v}</Tag> : <Text type="secondary">{t('children.notSpecified')}</Text> },
+    { title: t('children.class'), dataIndex: 'sinifAd', key: 'sinifAd', render: (v, r) => v ? <Tag className="class-pill" style={classColorMap[r.sinifId] || classColorPalette[0]}><BookOutlined /> {v}</Tag> : <Text type="secondary">{t('children.notSpecified')}</Text> },
     { title: 'Yaş', dataIndex: 'yas', key: 'yas', render: (v) => <Space><CalendarOutlined className="table-icon" />{v || '—'}</Space> },
     { title: 'Öğretmen', dataIndex: 'ogretmenAd', key: 'ogretmenAd', render: (v) => v ? <Space><UserOutlined className="table-icon" />{v}</Space> : <Text type="secondary">Atanmamış</Text> },
     { title: t('children.parent'), key: 'veli', render: (_, r) => r.veliler.length ? <Tag className="parent-pill"><LinkOutlined /> {r.veliler.map((v) => v.ad).join(', ')}</Tag> : <Tag className="parent-pill unlinked"><LinkOutlined /> Bağlı değil</Tag> },
