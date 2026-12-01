@@ -69,3 +69,21 @@
 .statistics-page .statistics-main-column,.statistics-page .statistics-side-column{gap:16px}
 .statistics-page .statistics-panel{box-shadow:0 4px 16px rgba(30,25,70,.035)!important}
 @media(max-width:768px){.statistics-page .statistics-hero{padding:21px 18px}.statistics-page .statistics-kpi-icon{width:36px;height:36px}}
+
+/* Tab content card layouts — consistent with the Yumurcak purple dashboard */
+.statistics-page .statistics-teacher-grid,.statistics-page .statistics-child-grid,.statistics-page .statistics-risk-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.statistics-page .statistics-teacher-card,.statistics-page .statistics-child-card,.statistics-page .statistics-risk-card{margin:0!important;border-radius:20px!important;overflow:hidden}
+.statistics-page .statistics-teacher-card .ant-card-body,.statistics-page .statistics-child-card .ant-card-body{padding:18px!important}
+.statistics-page .statistics-teacher-card{background:linear-gradient(145deg,#fff,#faf6ff)!important;border-color:#e7ddff!important}
+.statistics-page .statistics-child-card{background:linear-gradient(145deg,#fff,#f8f5ff)!important;border:1px solid #e7ddff!important;border-top:3px solid #7c3aed!important}
+.statistics-page .statistics-risk-card{background:linear-gradient(145deg,#fff,#faf7ff)!important;border-color:#e7ddff!important;border-top:3px solid #7c3aed!important}
+.statistics-page .statistics-risk-card .ant-card-head{min-height:52px}
+.statistics-page .statistics-risk-card .ant-card-body{padding:16px 20px!important}
+.statistics-page .statistics-activity-card{border-radius:20px!important}
+.statistics-page .statistics-activity-card> .ant-card-body>div{display:flex!important;gap:14px!important;align-items:flex-start!important;padding:14px 0!important}
+.statistics-page .statistics-activity-card> .ant-card-body>div>div:first-child{width:38px;height:38px;display:grid;place-items:center;background:#f3edff;border-radius:12px;color:#6d28d9;flex:none}
+.statistics-page .ant-tabs-nav-list{display:flex!important;gap:8px!important}
+.statistics-page .ant-tabs-tab{border:1px solid #e8e0fb!important;background:#fff!important;padding:11px 20px!important}
+.statistics-page .ant-tabs-tab-active{border-color:#d8c6ff!important;background:linear-gradient(145deg,#f5efff,#ece4ff)!important;box-shadow:0 4px 12px rgba(109,40,217,.08)}
+.statistics-page .statistics-tabs-card{border-radius:16px}
+@media(max-width:768px){.statistics-page .statistics-teacher-grid,.statistics-page .statistics-child-grid,.statistics-page .statistics-risk-grid{grid-template-columns:1fr}}
