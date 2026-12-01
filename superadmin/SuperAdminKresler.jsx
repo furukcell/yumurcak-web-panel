@@ -17,7 +17,7 @@ const IL_OPTIONS = TR_ILLER.map((il) => ({ value: il, label: il }));
 const emptyForm = {
   ad: '', ulke: TR_COUNTRY_CODE, il: undefined, ilce: undefined, sehir: '', adres: '', telefon: '', email: '',
   yoneticiAd: '', yoneticiSoyad: '', yoneticiTelefon: '',
-  kullaniciAdi: '', sifre: '', demoGun: '15',
+  kullaniciAdi: '', sifre: '', demoGun: '15', kapasite: 48,
 };
 
 export default function SuperAdminKresler() {
@@ -267,6 +267,7 @@ export default function SuperAdminKresler() {
             <Form.Item name="kullaniciAdi" label="Kullanıcı Adı" rules={[{ required: true, message: 'Kullanıcı adı zorunlu.' }, { min: 3, message: 'En az 3 karakter.' }]}><Input autoComplete="off" placeholder="minikkalpler" /></Form.Item>
             <Form.Item name="sifre" label="Geçici Şifre" rules={[{ required: true, message: 'Şifre zorunlu.' }, { min: 6, message: 'En az 6 karakter.' }]}><Input.Password autoComplete="new-password" placeholder="En az 6 karakter" /></Form.Item>
             <Form.Item name="demoGun" label="Demo Gün Sayısı" rules={[{ required: true, message: 'Demo süresi zorunlu.' }]}><Input type="number" min={1} max={365} /></Form.Item>
+            <Form.Item name="kapasite" label="Kurum Öğrenci Kapasitesi" rules={[{ required: true, message: 'Kapasite zorunlu.' }]}><Input type="number" min={1} /></Form.Item>
           </div>
         </div>
 
