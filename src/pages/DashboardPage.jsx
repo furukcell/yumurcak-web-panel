@@ -1,19 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Typography, Row, Col, Card, Statistic, Spin, List, Empty, Tag, Progress } from 'antd';
+import { Typography, Spin, Tag } from 'antd';
 import {
-  ReadOutlined, SmileOutlined, TeamOutlined, ContactsOutlined, CrownOutlined,
+  ReadOutlined, SmileOutlined, TeamOutlined, ContactsOutlined,
   NotificationOutlined, CalendarOutlined, GiftOutlined, RightOutlined, WalletOutlined,
+  PlusOutlined, SendOutlined, BellOutlined, BarChartOutlined, ExclamationCircleOutlined,
 } from '@ant-design/icons';
 import { ref, onValue, get, query, orderByChild, equalTo } from 'firebase/database';
 import { useNavigate } from 'react-router-dom';
 import { database } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
-import { THEME, cardStyle } from '../theme';
+import { THEME } from '../theme';
 import { parseChildBirthDate } from '../utils/childDates';
 import { useUnreadMessagesCount } from '../utils/messageHelpers';
 import { getSubscriptionStatus } from '../utils/subscriptionStatus';
-import QuickActions from '../components/QuickActions';
-import TodayCards from '../components/TodayCards';
 import DailySummary from '../components/DailySummary';
 import { useTranslation } from 'react-i18next';
 import './DashboardPage.css';
@@ -337,70 +336,147 @@ export default function DashboardPage() {
   const todayLabel = new Date().toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
   const dolulukOrani = doluluk.toplamKapasite > 0 ? Math.round((istatistik.cocukSayisi / doluluk.toplamKapasite) * 100) : 0;
   const kpiItems = [
-    { key:'sinifSayisi', label:t('navigation.classes'), hint:t('dashboard.kpiClassesHint',{count:istatistik.sinifSayisi}), icon:<ReadOutlined />, color:'#2872d7', soft:'#edf5ff', route:'/siniflar' },
-    { key:'cocukSayisi', label:t('navigation.children'), hint:t('dashboard.kpiChildrenHint',{count:istatistik.cocukSayisi}), icon:<SmileOutlined />, color:'#df8a18', soft:'#fff5e8', route:'/cocuklar' },
-    { key:'ogretmenSayisi', label:t('navigation.teachers'), hint:t('dashboard.kpiTeachersHint',{count:istatistik.ogretmenSayisi}), icon:<TeamOutlined />, color:'#6c3deb', soft:'#f0eaff', route:'/ogretmenler' },
-    { key:'veliSayisi', label:t('navigation.parents'), hint:t('dashboard.kpiParentsHint',{count:istatistik.veliSayisi}), icon:<ContactsOutlined />, color:'#16935b', soft:'#ecfbf3', route:'/veliler' },
+    { key: 'sinifSayisi', label: t('navigation.classes'), icon: <ReadOutlined />, route: '/siniflar' },
+    { key: 'cocukSayisi', label: t('navigation.children'), icon: <SmileOutlined />, route: '/cocuklar' },
+    { key: 'ogretmenSayisi', label: t('navigation.teachers'), icon: <TeamOutlined />, route: '/ogretmenler' },
+    { key: 'veliSayisi', label: t('navigation.parents'), icon: <ContactsOutlined />, route: '/veliler' },
   ];
 
+  // Kreşin seçtiği tema (THEME, runtime'da mutate ediliyor) CSS değişkenlerine
+  // aktarılır — dashboard.css'te sabit renk yok, her tema dashboard'a da uygulanır.
+  const themeVars = {
+    '--pri': THEME.primary, '--pri-dark': THEME.primaryDark, '--soft': THEME.primarySoft,
+    '--text': THEME.text, '--muted': THEME.muted, '--border': THEME.border,
+    '--blue': THEME.blue, '--orange': THEME.orange, '--green': THEME.green, '--red': THEME.red,
+    '--teal': THEME.teal, '--gold': THEME.gold, '--purple': THEME.purple,
+  };
+  const ringCirc = 2 * Math.PI * 40;
+  const ringFill = (Math.min(dolulukOrani, 100) / 100) * ringCirc;
+
   return (
-    <div className="dashboard-page">
-      <section className="dashboard-hero">
-        <div className="dashboard-hero-content">
-          <div>
-            <div className="dashboard-kicker">{t('dashboard.welcome')} 👋</div>
-            <Title className="dashboard-hero-title">{adSoyad}</Title>
-            <span className="dashboard-hero-subtitle">{kres?.ad || 'Yumurcak Kreş'} · {t('dashboard.dailySummary')}</span>
-          </div>
-          <div className="dashboard-hero-side">
-            <div className="dashboard-hero-stat"><div className="dashboard-hero-stat-label">{todayLabel}</div><div className="dashboard-hero-stat-value">{t('dashboard.today')}</div></div>
-            <div className="dashboard-hero-stat"><div className="dashboard-hero-stat-label">{t('common.todayCapacity')}</div><div className="dashboard-hero-stat-value">{istatistik.cocukSayisi} / {doluluk.toplamKapasite || '—'} · %{dolulukOrani}</div></div>
-          </div>
-        </div>
-      </section>
-
-      <div className="dashboard-actions">
-        <div className="dashboard-action-label">{t('common.quickActions')}</div>
-        <button className="dashboard-action-btn dashboard-action-primary" onClick={() => navigate('/duyurular')}>＋ {t('common.quickAnnouncements')}</button>
-        <button className="dashboard-action-btn dashboard-action-blue" onClick={() => navigate('/etkinlikler')}>＋ {t('dashboard.upcomingEvents')}</button>
-        <button className="dashboard-action-btn dashboard-action-green" onClick={() => navigate('/cocuklar')}>＋ {t('navigation.children')}</button>
-        <button className="dashboard-action-btn dashboard-action-orange" onClick={() => navigate('/mesajlar')}>➤ {t('common.quickMessages')}</button>
-      </div>
-
-      {yukleniyor ? <div style={{textAlign:'center',padding:40}}><Spin size="large" /></div> : (
-        <div className="dashboard-kpis">
-          {kpiItems.map((item) => <div key={item.key} className="dashboard-kpi" style={{'--kpi-color':item.color,'--kpi-soft':item.soft}} onClick={() => navigate(item.route)}>
-            <div className="dashboard-kpi-top"><div className="dashboard-kpi-icon">{item.icon}</div><RightOutlined style={{color:'#aaa5ba',fontSize:11}} /></div>
-            <div className="dashboard-kpi-number">{istatistik[item.key]}</div><div className="dashboard-kpi-label">{item.label}</div><div className="dashboard-kpi-hint">{item.hint}</div>
-          </div>)}
+    <div className="dashboard-page" style={themeVars}>
+      {subUrgent && (
+        <div className="dashboard-sub-banner" role="button" tabIndex={0} onClick={() => navigate('/ayarlar/abonelik')}>
+          <ExclamationCircleOutlined />
+          <span>{getSubscriptionBannerText(abonelik, subStatus, t)}</span>
+          <RightOutlined />
         </div>
       )}
 
-      <div className="dashboard-section-label"><span style={{fontSize:20}}>☀️</span><div><h3>{t('dashboard.dailySummary')}</h3><span>{todayLabel}</span></div></div>
-      <DailySummary navigate={navigate} kresId={kresId} />
+      <section className="dashboard-hero">
+        <div className="dashboard-hero-top">
+          <div>
+            <span className="dashboard-hero-date"><CalendarOutlined /> {todayLabel}</span>
+            <Title className="dashboard-hero-title">{t('dashboard.welcome')},<br />{adSoyad}</Title>
+            <span className="dashboard-hero-subtitle">{kres?.ad || 'Yumurcak Kreş'} · {t('dashboard.dailySummary')}</span>
+          </div>
+          <div className="dashboard-occupancy">
+            <svg width="70" height="70" viewBox="0 0 100 100" role="img" aria-label={`%${dolulukOrani}`}>
+              <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.28)" strokeWidth="12" />
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#FBBF24" strokeWidth="12" strokeLinecap="round"
+                strokeDasharray={`${ringFill} ${ringCirc}`} transform="rotate(-90 50 50)" />
+            </svg>
+            <div>
+              <small>{t('common.todayCapacity')}</small>
+              <b>{istatistik.cocukSayisi} / {doluluk.toplamKapasite || '—'} · %{dolulukOrani}</b>
+            </div>
+          </div>
+        </div>
+        <div className="dashboard-kpi-strip">
+          {kpiItems.map((item) => (
+            <div key={item.key} className="dashboard-kpi" role="button" tabIndex={0} onClick={() => navigate(item.route)}>
+              <span className="dashboard-kpi-icon">{item.icon}</span>
+              <div>
+                <strong>{yukleniyor ? '–' : istatistik[item.key]}</strong>
+                <span>{item.label}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-      <div className="dashboard-section-label"><span style={{fontSize:20}}>⚡</span><div><h3>{t('dashboard.attention')}</h3><span>{t('dashboard.today')}</span></div></div>
-      <div className="dashboard-alert-grid">
-        <div className="dashboard-alert dashboard-alert-red" onClick={() => navigate('/ayarlar/kurum-zili')}><div className="dashboard-alert-icon" style={{background:'#ffe3e8',color:'#e84b63'}}>♧</div><div><div className="dashboard-alert-title">{t('common.quickInstitutionBell')} {unreadMessages > 0 ? '· ' + unreadMessages : ''}</div><div className="dashboard-alert-value">{t('dashboard.noNotificationsToday')}</div></div></div>
-        <div className="dashboard-alert dashboard-alert-gold" onClick={() => navigate('/odemeler')}><div className="dashboard-alert-icon" style={{background:'#ffedc7',color:'#df8a18'}}>₺</div><div><div className="dashboard-alert-title">{t('dashboard.pendingPayments')}</div><div className="dashboard-alert-value">{bekleyenOdemeler.length ? t('dashboard.pendingCount',{count:bekleyenOdemeler.length}) : t('dashboard.noPendingPayments')}</div></div></div>
-        <div className="dashboard-alert dashboard-alert-blue" onClick={() => navigate('/istatistik')}><div className="dashboard-alert-icon" style={{background:'#dfeeff',color:'#2872d7'}}>▥</div><div><div className="dashboard-alert-title">{t('navigation.statistics')}</div><div className="dashboard-alert-value">%{dolulukOrani} {t('common.todayCapacity')}</div></div></div>
-      </div>
+      <div className="dashboard-main">
+        <div className="dashboard-col">
+          <DailySummary navigate={navigate} kresId={kresId} />
+          <RevenueTrendCard trend={gelirTrendi} onClick={() => navigate('/odemeler')} t={t} />
+        </div>
 
-      <div className="dashboard-section-label"><span style={{fontSize:20}}>▣</span><div><h3>{t('dashboard.recentAnnouncements')}</h3><span>{t('dashboard.upcomingEvents')}</span></div></div>
-      <div className="dashboard-feed-grid">
-        <div className="dashboard-feed-card"><div className="dashboard-feed-head"><div className="dashboard-feed-title">📣 {t('dashboard.recentAnnouncements')}</div><span className="dashboard-feed-link" onClick={() => navigate('/duyurular')}>{t('common.viewAll')} →</span></div>
-          {ozetYukleniyor ? <div className="dashboard-feed-empty"><Spin size="small" /></div> : duyurular.length ? duyurular.map((d) => <div className="dashboard-feed-item" key={d.id}><span className="dashboard-feed-dot"/><div><div className="dashboard-feed-name">{d.title || d.baslik || t('dashboard.announcementFallback')}</div><div className="dashboard-feed-sub">{d.createdAt ? new Date(d.createdAt).toLocaleDateString(i18n.language) : ''}</div></div></div>) : <div className="dashboard-feed-empty">{t('dashboard.noAnnouncements')}</div>}
-        </div>
-        <div className="dashboard-feed-card"><div className="dashboard-feed-head"><div className="dashboard-feed-title">📅 {t('dashboard.upcomingEvents')}</div><span className="dashboard-feed-link" onClick={() => navigate('/etkinlikler')}>{t('common.viewAll')} →</span></div>
-          {etkinlikler.length ? etkinlikler.map((e) => <div className="dashboard-feed-item" key={e.id}><span className="dashboard-feed-dot" style={{background:'#20b8a0'}}/><div><div className="dashboard-feed-name">{e.baslik || t('dashboard.eventFallback')}</div><div className="dashboard-feed-sub">{e.tarih || ''}{e.saat ? ' · ' + e.saat : ''}</div></div></div>) : <div className="dashboard-feed-empty">{t('dashboard.noUpcomingEvents')}</div>}
-        </div>
-        <div className="dashboard-feed-card"><div className="dashboard-feed-head"><div className="dashboard-feed-title">🎂 {t('dashboard.upcomingBirthdays')}</div><span className="dashboard-feed-link" onClick={() => navigate('/dogum-gunleri')}>{t('common.viewAll')} →</span></div>
-          {dogumGunleri.length ? dogumGunleri.map((c) => <div className="dashboard-feed-item" key={c.id}><span className="dashboard-feed-dot" style={{background:'#e86ac5'}}/><div><div className="dashboard-feed-name">{c.ad || t('dashboard.childFallback')}</div><div className="dashboard-feed-sub">{c.gunKala === 0 ? t('dashboard.today') : c.gunKala === 1 ? t('dashboard.tomorrow') : t('dashboard.daysLater',{days:c.gunKala})}</div></div></div>) : <div className="dashboard-feed-empty">{t('dashboard.noUpcomingBirthdays')}</div>}
-        </div>
-        <div className="dashboard-feed-card"><div className="dashboard-feed-head"><div className="dashboard-feed-title">💳 {t('dashboard.pendingPayments')}</div><span className="dashboard-feed-link" onClick={() => navigate('/odemeler')}>{t('common.viewAll')} →</span></div>
-          {bekleyenOdemeler.length ? bekleyenOdemeler.map((o) => <div className="dashboard-feed-item" key={o.id}><span className="dashboard-feed-dot" style={{background:o.durum==='gecikti'?'#ef536b':'#e7a52a'}}/><div><div className="dashboard-feed-name">{o.cocukAd}</div><div className="dashboard-feed-sub">{o.tutar} · {o.durum==='gecikti'?t('dashboard.late'):t('dashboard.pending')}</div></div></div>) : <div className="dashboard-payment-empty">{t('dashboard.noPendingPayments')}</div>}
-        </div>
+        <aside className="dashboard-col">
+          <div className="dashboard-card">
+            <div className="dashboard-card-title">{t('common.quickActions')}</div>
+            <div className="dashboard-quick-grid">
+              <button className="dashboard-quick is-primary" onClick={() => navigate('/duyurular')}><NotificationOutlined />{t('common.quickAnnouncements')}</button>
+              <button className="dashboard-quick tone-purple" onClick={() => navigate('/etkinlikler')}><CalendarOutlined />{t('dashboard.upcomingEvents')}</button>
+              <button className="dashboard-quick tone-orange" onClick={() => navigate('/cocuklar')}><PlusOutlined />{t('navigation.children')}</button>
+              <button className="dashboard-quick tone-blue" onClick={() => navigate('/mesajlar')}><SendOutlined />{t('common.quickMessages')}</button>
+            </div>
+          </div>
+
+          <div className="dashboard-card">
+            <div className="dashboard-card-title">{t('dashboard.attention')}</div>
+            <ListRow icon={<BellOutlined />} tone="red" title={`${t('common.quickInstitutionBell')}${unreadMessages > 0 ? ' · ' + unreadMessages : ''}`}
+              sub={t('dashboard.noNotificationsToday')} alert={unreadMessages > 0} onClick={() => navigate('/ayarlar/kurum-zili')} />
+            <ListRow icon={<WalletOutlined />} tone="gold" title={t('dashboard.pendingPayments')}
+              sub={bekleyenOdemeler.length ? t('dashboard.pendingCount', { count: bekleyenOdemeler.length }) : t('dashboard.noPendingPayments')}
+              alert={bekleyenOdemeler.length > 0} onClick={() => navigate('/odemeler')} />
+            {bekleyenOdemeler.map((o) => (
+              <div className="dashboard-pay-line" key={o.id}>
+                <span className={`dashboard-pay-dot ${o.durum === 'gecikti' ? 'is-late' : ''}`} />
+                <span className="dashboard-pay-name">{o.cocukAd}</span>
+                <span>{o.tutar} · {o.durum === 'gecikti' ? t('dashboard.late') : t('dashboard.pending')}</span>
+              </div>
+            ))}
+            <ListRow icon={<BarChartOutlined />} tone="blue" title={t('navigation.statistics')}
+              sub={`%${dolulukOrani} ${t('common.todayCapacity')}`} onClick={() => navigate('/istatistik')} />
+          </div>
+
+          <div className="dashboard-card">
+            <div className="dashboard-card-title">{t('dashboard.upcomingEvents')}</div>
+            <ListRow icon={<NotificationOutlined />} tone="purple" title={t('dashboard.recentAnnouncements')}
+              sub={duyurular.length ? '' : t('dashboard.noAnnouncements')} onClick={() => navigate('/duyurular')}>
+              {duyurular.map((d) => (
+                <div className="dashboard-feed-line" key={d.id}>
+                  <span>{d.title || d.baslik || t('dashboard.announcementFallback')}</span>
+                  <small>{d.createdAt ? new Date(d.createdAt).toLocaleDateString(i18n.language) : ''}</small>
+                </div>
+              ))}
+            </ListRow>
+            <ListRow icon={<CalendarOutlined />} tone="teal" title={t('dashboard.upcomingEvents')}
+              sub={etkinlikler.length ? '' : t('dashboard.noUpcomingEvents')} onClick={() => navigate('/etkinlikler')}>
+              {etkinlikler.map((e) => (
+                <div className="dashboard-feed-line" key={e.id}>
+                  <span>{e.baslik || t('dashboard.eventFallback')}</span>
+                  <small>{e.tarih || ''}{e.saat ? ' · ' + e.saat : ''}</small>
+                </div>
+              ))}
+            </ListRow>
+            <ListRow icon={<GiftOutlined />} tone="pink" title={t('dashboard.upcomingBirthdays')}
+              sub={dogumGunleri.length ? '' : t('dashboard.noUpcomingBirthdays')} onClick={() => navigate('/dogum-gunleri')}>
+              {dogumGunleri.map((c) => (
+                <div className="dashboard-feed-line" key={c.id}>
+                  <span>{c.ad || t('dashboard.childFallback')}</span>
+                  <small>{c.gunKala === 0 ? t('dashboard.today') : c.gunKala === 1 ? t('dashboard.tomorrow') : t('dashboard.daysLater', { days: c.gunKala })}</small>
+                </div>
+              ))}
+            </ListRow>
+          </div>
+        </aside>
       </div>
+    </div>
+  );
+}
+
+// Sağ paneldeki tek satır: renkli ikon kutusu + başlık + alt metin (+ varsa
+// altında kayıt listesi). `alert` true ise sağda dikkat noktası yanar.
+function ListRow({ icon, tone, title, sub, alert, onClick, children }) {
+  return (
+    <div className={`dashboard-row tone-${tone}`}>
+      <div className="dashboard-row-main" role="button" tabIndex={0} onClick={onClick}>
+        <span className="dashboard-tile">{icon}</span>
+        <div className="dashboard-row-text"><b>{title}</b>{sub ? <span>{sub}</span> : null}</div>
+        {alert ? <i className="dashboard-row-alert" /> : <RightOutlined className="dashboard-row-go" />}
+      </div>
+      {children}
     </div>
   );
 }
@@ -411,97 +487,30 @@ export default function DashboardPage() {
 // tutarlarının toplamı, basit dikey çubuk grafik — ekstra kütüphane
 // gerekmesin diye salt div/CSS ile çizildi.
 function RevenueTrendCard({ trend, onClick, t }) {
-  const maxTutar = Math.max(1, ...trend.map((t) => t.tutar));
+  const maxTutar = Math.max(1, ...trend.map((x) => x.tutar));
+  const hasData = trend.some((x) => x.tutar > 0);
   const buAy = trend[trend.length - 1]?.tutar || 0;
   const oncekiAy = trend[trend.length - 2]?.tutar || 0;
   const fark = oncekiAy > 0 ? Math.round(((buAy - oncekiAy) / oncekiAy) * 100) : null;
 
   return (
-    <Card style={{ ...cardStyle(THEME.gold), height: '100%', cursor: 'pointer' }} onClick={onClick}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
-        <Text strong style={{ fontSize: 13 }}>{t('dashboard.monthlyRevenue')}</Text>
+    <div className="dashboard-card dashboard-rev tone-gold" role="button" tabIndex={0} onClick={onClick}>
+      <div className="dashboard-card-head">
+        <div className="dashboard-card-headline"><span className="dashboard-tile"><WalletOutlined /></span><b>{t('dashboard.monthlyRevenue')}</b></div>
         {fark !== null && (
           <Tag color={fark >= 0 ? 'green' : 'red'}>{fark >= 0 ? '▲' : '▼'} %{Math.abs(fark)} {t('dashboard.vsLastMonth')}</Tag>
         )}
       </div>
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 90 }}>
-        {trend.map((t, idx) => (
-          <div key={t.ay + idx} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
-            <Text style={{ fontSize: 10.5, color: THEME.muted, whiteSpace: 'nowrap' }}>
-              {t.tutar > 0 ? `${Math.round(t.tutar / 1000)}b` : ''}
-            </Text>
-            <div
-              style={{
-                width: '100%',
-                maxWidth: 34,
-                height: Math.max(4, (t.tutar / maxTutar) * 64),
-                borderRadius: 6,
-                background: idx === trend.length - 1 ? THEME.gold : `${THEME.gold}55`,
-              }}
-            />
-            <Text style={{ fontSize: 11, color: THEME.muted }}>{t.ay}</Text>
+      <div className="dashboard-rev-bars">
+        {trend.map((m, idx) => (
+          <div key={m.ay + idx} className="dashboard-rev-col">
+            <small>{m.tutar > 0 ? `${Math.round(m.tutar / 1000)}b` : ''}</small>
+            <i className={hasData && m.tutar > 0 ? (idx === trend.length - 1 ? 'is-now' : 'is-fill') : 'is-ghost'}
+              style={{ height: hasData && m.tutar > 0 ? Math.max(6, (m.tutar / maxTutar) * 84) : 10 }} />
+            <span>{m.ay}</span>
           </div>
         ))}
       </div>
-    </Card>
-  );
-}
-
-function SummaryPanel({ title, icon, items, loading, emptyText, onSeeAll }) {
-  return (
-    <Card
-      size="small"
-      style={{ ...cardStyle(), height: '100%' }}
-      styles={{ body: { padding: 16 } }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div
-            style={{
-              width: 30, height: 30, borderRadius: 9,
-              background: `${THEME.primary}1A`, color: THEME.primary,
-              display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 15,
-            }}
-          >
-            {icon}
-          </div>
-          <Text strong style={{ fontSize: 13 }}>{title}</Text>
-        </div>
-        <RightOutlined
-          onClick={onSeeAll}
-          style={{ fontSize: 11, color: THEME.muted, cursor: 'pointer' }}
-        />
-      </div>
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: 16 }}><Spin size="small" /></div>
-      ) : items.length === 0 ? (
-        <Empty
-          description={<Text type="secondary" style={{ fontSize: 12 }}>{emptyText}</Text>}
-          image={Empty.PRESENTED_IMAGE_SIMPLE}
-          style={{ padding: '8px 0' }}
-        />
-      ) : (
-        <List
-          size="small"
-          dataSource={items}
-          split={false}
-          renderItem={(item) => (
-            <List.Item style={{ padding: '6px 0', border: 'none' }}>
-              <div style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-                <div style={{ minWidth: 0 }}>
-                  <Text style={{ fontSize: 13, fontWeight: 600, display: 'block' }} ellipsis>{item.primary}</Text>
-                  {item.secondary && <Text type="secondary" style={{ fontSize: 11 }}>{item.secondary}</Text>}
-                </div>
-                {item.tag && (
-                  <Tag color={item.tag.color} style={{ margin: 0, fontSize: 10, lineHeight: '16px', flexShrink: 0 }}>
-                    {item.tag.text}
-                  </Tag>
-                )}
-              </div>
-            </List.Item>
-          )}
-        />
-      )}
-    </Card>
+    </div>
   );
 }
