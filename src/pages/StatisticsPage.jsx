@@ -80,27 +80,22 @@ export default function StatisticsPage() {
 
   return (
     <div className="statistics-page">
-      <div
-        className="statistics-hero no-print"
-        style={{ marginBottom: 20 }}
-      >
-        <div>
-          <Title level={3} style={{ color: '#fff', margin: 0 }}>{t('statistics.title')}</Title>
-          <Text style={{ color: 'rgba(255,255,255,0.82)' }}>
-            {t('statistics.subtitle')}
-          </Text>
-        </div>
-        {!loading && (
-          <Space>
-            <Button icon={<FileExcelOutlined />} onClick={() => exportStatisticsToExcel(stats, kres?.ad || 'Kurum')}>
-              {t('statistics.exportExcel')}
-            </Button>
-            <Button icon={<PrinterOutlined />} onClick={() => window.print()}>
-              {t('statistics.printPdf')}
-            </Button>
-          </Space>
-        )}
-      </div>
+      <section className="statistics-hero no-print">
+        <div className="statistics-hero-top"><div>
+          <span className="statistics-hero-date">▦ {new Date().toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric', weekday: 'short' })}</span>
+          <Title level={3} style={{ color: '#fff', margin: '14px 0 5px' }}>{t('statistics.title')}</Title>
+          <Text style={{ color: 'rgba(255,255,255,.82)' }}>{t('statistics.subtitle')}</Text>
+        </div>{!loading && <Space className="statistics-hero-actions">
+          <Button icon={<FileExcelOutlined />} onClick={() => exportStatisticsToExcel(stats, kres?.ad || 'Kurum')}>{t('statistics.exportExcel')}</Button>
+          <Button icon={<PrinterOutlined />} onClick={() => window.print()}>{t('statistics.printPdf')}</Button>
+        </Space>}</div>
+        {!loading && <div className="statistics-kpi-strip">
+          <div className="statistics-kpi"><span className="statistics-kpi-icon">👶</span><div><strong>{stats.totalChildren}</strong><small>{t('statistics.totalChildren')}</small></div></div>
+          <div className="statistics-kpi"><span className="statistics-kpi-icon">👩‍🏫</span><div><strong>{stats.totalTeachers}</strong><small>{t('statistics.teacher')}</small></div></div>
+          <div className="statistics-kpi"><span className="statistics-kpi-icon">👨‍👩‍👧</span><div><strong>{stats.totalParents}</strong><small>{t('statistics.parent')}</small></div></div>
+          <div className="statistics-kpi"><span className="statistics-kpi-icon">🏫</span><div><strong>{stats.totalClasses}</strong><small>{t('statistics.class')}</small></div></div>
+        </div>}
+      </section>
 
       <div className="print-only" style={{ display: 'none', marginBottom: 16 }}>
         <Title level={3} style={{ margin: 0 }}>📊 {kres?.ad || 'Kurum'} — {t('statistics.reportTitle')}</Title>
@@ -164,97 +159,34 @@ function ChangeTag({ value, suffix }) {
 
 function GeneralTab({ stats }) {
   const { t } = useTranslation();
-  return (
-    <>
-      <SectionTitle>{t('statistics.institutionOverview')}</SectionTitle>
-      <Row gutter={[12, 12]} style={{ marginBottom: 8 }}>
-        <Col xs={12} md={6}><StatBlock icon="👶" value={stats.totalChildren} label={t('statistics.totalChildren')} color={THEME.orange} /></Col>
-        <Col xs={12} md={6}><StatBlock icon="👨‍🏫" value={stats.totalTeachers} label={t('statistics.teacher')} color={THEME.primary} /></Col>
-        <Col xs={12} md={6}><StatBlock icon="👨‍👩‍👧" value={stats.totalParents} label={t('statistics.parent')} color={THEME.green} /></Col>
-        <Col xs={12} md={6}><StatBlock icon="🏫" value={stats.totalClasses} label={t('statistics.class')} color={THEME.blue} /></Col>
-      </Row>
-
-      <Card className="statistics-panel attendance-panel" style={{ marginBottom: 14 }} title={t('statistics.attendanceToday')}>
-        <ProgressLine label={t('statistics.attendanceProgress', { present: stats.todayPresent, total: stats.todayAttendanceTotal })} percent={stats.todayAttendanceRate} color={THEME.green} />
-        <Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>{t('statistics.absentToday', { count: stats.todayAbsent })}</Paragraph>
-        <Paragraph type="secondary" style={{ marginBottom: 8 }}>{t('statistics.dailyReportsToday', { count: stats.todayReportCount })}</Paragraph>
-        <div style={{ borderTop: `1px solid ${THEME.border}`, paddingTop: 10 }}>
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <Text style={{ fontWeight: 700, fontSize: 13 }}>{t('statistics.monthlyAttendance')}</Text>
-            <ChangeTag value={stats.monthlyAttendanceRateChange} />
-          </div>
-          <ProgressLine label={t('statistics.thisMonth', { rate: stats.monthlyAttendanceRate })} percent={stats.monthlyAttendanceRate} color={THEME.green} />
-        </div>
+  return <div className="statistics-general-grid">
+    <div className="statistics-main-column">
+      <Card className="statistics-panel attendance-panel" title={<span>🗓️ {t('statistics.attendanceToday')}</span>}>
+        <div className="statistics-attendance-summary"><div className="statistics-attendance-ring"><strong>{stats.todayPresent}/{stats.todayAttendanceTotal}</strong></div><div><Title level={4} style={{margin:0}}>{stats.todayPresent} {t('statistics.attendanceToday')}</Title><Text type="secondary">{t('statistics.absentToday',{count:stats.todayAbsent})}</Text></div></div>
+        <ProgressLine label={t('statistics.attendanceProgress',{present:stats.todayPresent,total:stats.todayAttendanceTotal})} percent={stats.todayAttendanceRate} color={THEME.green}/>
+        <Paragraph type="secondary" style={{margin:'10px 0 0'}}>{t('statistics.dailyReportsToday',{count:stats.todayReportCount})}</Paragraph>
+        <div className="statistics-submetric"><Text strong>{t('statistics.monthlyAttendance')}</Text><ChangeTag value={stats.monthlyAttendanceRateChange}/></div>
+        <ProgressLine label={t('statistics.thisMonth',{rate:stats.monthlyAttendanceRate})} percent={stats.monthlyAttendanceRate} color={THEME.green}/>
       </Card>
-
-      <Card
-        className="statistics-panel enrollment-panel" style={{ marginBottom: 14 }}
-        title={<span>{t('statistics.enrollment')}</span>}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 110, marginBottom: 8 }}>
-          {stats.enrollmentTrend.map((m, idx) => {
-            const maxVal = Math.max(1, ...stats.enrollmentTrend.map((x) => Math.max(x.yeni, x.ayrilan)));
-            return (
-              <div key={m.ay + idx} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 74 }}>
-                  <div title={t('statistics.newEnrollmentTitle', { count: m.yeni })} style={{ width: 12, borderRadius: 4, background: THEME.green, height: Math.max(3, (m.yeni / maxVal) * 74) }} />
-                  <div title={t('statistics.leftTitle', { count: m.ayrilan })} style={{ width: 12, borderRadius: 4, background: THEME.red, height: Math.max(3, (m.ayrilan / maxVal) * 74) }} />
-                </div>
-                <Text style={{ fontSize: 11, color: THEME.muted }}>{m.ay}</Text>
-              </div>
-            );
-          })}
-        </div>
-        <div style={{ display: 'flex', gap: 14, marginBottom: 8 }}>
-          <Text style={{ fontSize: 12 }}><span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 3, background: THEME.green, marginRight: 5 }} />{t('statistics.newEnrollment')}</Text>
-          <Text style={{ fontSize: 12 }}><span style={{ display: 'inline-block', width: 9, height: 9, borderRadius: 3, background: THEME.red, marginRight: 5 }} />{t('statistics.left')}</Text>
-        </div>
-        <Paragraph type="secondary" style={{ marginBottom: 0 }}>
-          {t('statistics.netChange', { value: `${stats.enrollmentTrend[stats.enrollmentTrend.length - 1]?.net >= 0 ? '+' : ''}${stats.enrollmentTrend[stats.enrollmentTrend.length - 1]?.net ?? 0}` })}
-        </Paragraph>
-        {stats.ayrilanChildrenCount > 0 && (
-          <Paragraph type="secondary" style={{ marginBottom: 0 }}>{t('statistics.totalLeft', { count: stats.ayrilanChildrenCount })}</Paragraph>
-        )}
+      <Card className="statistics-panel enrollment-panel" title={<span>📈 {t('statistics.enrollment')}</span>}>
+        <div className="statistics-enrollment-chart">{stats.enrollmentTrend.map((m,idx)=>{const maxVal=Math.max(1,...stats.enrollmentTrend.map(x=>Math.max(x.yeni,x.ayrilan)));return <div key={m.ay+idx} className="statistics-chart-column"><div className="statistics-chart-bars"><i title={t('statistics.newEnrollmentTitle',{count:m.yeni})} style={{height:Math.max(3,(m.yeni/maxVal)*80)}}/><i title={t('statistics.leftTitle',{count:m.ayrilan})} style={{height:Math.max(3,(m.ayrilan/maxVal)*80)}}/></div><small>{m.ay}</small></div>;})}</div>
+        <div className="statistics-chart-legend"><span><i className="new"/> {t('statistics.newEnrollment')}</span><span><i className="left"/> {t('statistics.left')}</span></div>
+        <Paragraph type="secondary" style={{margin:0}}>{t('statistics.netChange',{value:`${stats.enrollmentTrend[stats.enrollmentTrend.length-1]?.net>=0?'+':''}${stats.enrollmentTrend[stats.enrollmentTrend.length-1]?.net??0}`})}</Paragraph>
+        {stats.ayrilanChildrenCount>0&&<Paragraph type="secondary" style={{margin:0}}>{t('statistics.totalLeft',{count:stats.ayrilanChildrenCount})}</Paragraph>}
       </Card>
-
-      <Card className="statistics-panel class-panel" style={{ marginBottom: 14 }} title={t('statistics.classOccupancy')}>
-        {stats.classOccupancy.length ? (
-          stats.classOccupancy.map((cls, index) => (
-            <div key={cls.id} style={{ paddingTop: index === 0 ? 0 : 10, borderTop: index === 0 ? 'none' : `1px solid ${THEME.border}`, marginTop: index === 0 ? 0 : 10 }}>
-              {cls.rate === null ? (
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Text style={{ fontWeight: 700, fontSize: 13 }}>{cls.name}</Text>
-                  <Tag>{t('statistics.childrenCapacity', { count: cls.childCount })}</Tag>
-                </div>
-              ) : (
-                <ProgressLine
-                  label={t('statistics.classChildren', { name: cls.name, count: cls.childCount, capacity: cls.kapasite })}
-                  percent={Math.min(cls.rate, 100)}
-                  color={cls.rate >= 100 ? THEME.red : cls.rate >= 80 ? THEME.orange : THEME.blue}
-                />
-              )}
-            </div>
-          ))
-        ) : (
-          <Text type="secondary">{t('statistics.noClasses')}</Text>
-        )}
+      <Card className="statistics-panel class-panel" title={<span>🏫 {t('statistics.classOccupancy')}</span>}>{stats.classOccupancy.length?stats.classOccupancy.map(cls=><div key={cls.id} className="statistics-class-row">{cls.rate===null?<div className="statistics-class-unknown"><Text strong>{cls.name}</Text><Tag>{t('statistics.childrenCapacity',{count:cls.childCount})}</Tag></div>:<ProgressLine label={t('statistics.classChildren',{name:cls.name,count:cls.childCount,capacity:cls.kapasite})} percent={Math.min(cls.rate,100)} color={cls.rate>=100?THEME.red:cls.rate>=80?THEME.orange:THEME.blue}/>}</div>):<Text type="secondary">{t('statistics.noClasses')}</Text>}</Card>
+    </div>
+    <aside className="statistics-side-column">
+      <Card className="statistics-panel payment-panel" title={<span>💳 {t('statistics.paymentStatus')}<ChangeTag value={stats.paymentCollectionRateChange}/></span>}>
+        <ProgressLine label={t('statistics.collectionRate',{rate:stats.paymentCollectionRate})} percent={stats.paymentCollectionRate} color={THEME.gold}/>
+        <div className="statistics-side-metrics"><span>{t('statistics.paid',{amount:formatTL(stats.paidAmount)})}</span><span>{t('statistics.pendingLate',{amount:formatTL(stats.pendingAmount)})}</span><span>{t('statistics.pendingPaymentRecords',{count:stats.pendingPaymentCount})}</span></div>
       </Card>
-
-      <Card className="statistics-panel payment-panel" style={{ marginBottom: 14 }} title={<span>{t('statistics.paymentStatus')}<ChangeTag value={stats.paymentCollectionRateChange} /></span>}>
-        <ProgressLine label={t('statistics.collectionRate', { rate: stats.paymentCollectionRate })} percent={stats.paymentCollectionRate} color={THEME.gold} />
-        <Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>{t('statistics.paid', { amount: formatTL(stats.paidAmount) })}</Paragraph>
-        <Paragraph type="secondary" style={{ marginBottom: 0 }}>{t('statistics.pendingLate', { amount: formatTL(stats.pendingAmount) })}</Paragraph>
-        <Paragraph type="secondary" style={{ marginBottom: 0 }}>{t('statistics.pendingPaymentRecords', { count: stats.pendingPaymentCount })}</Paragraph>
+      <Card className="statistics-panel interaction-panel" title={<span>💬 {t('statistics.parentInteraction')}</span>}>
+        <ProgressLine label={t('statistics.pollAnswers',{count:stats.pollAnswerCount})} percent={Math.min(100,stats.pollAnswerCount*10)} color={THEME.purple}/>
+        <div className="statistics-side-metrics"><span>{t('statistics.activePolls',{count:stats.activePollCount})}</span><span>{t('statistics.bellNotifications',{count:stats.bellCount})}</span><span>{t('statistics.pendingBell',{count:stats.pendingBellCount})}</span></div>
       </Card>
-
-      <Card className="statistics-panel interaction-panel" title={t('statistics.parentInteraction')}>
-        <ProgressLine label={t('statistics.pollAnswers', { count: stats.pollAnswerCount })} percent={Math.min(100, stats.pollAnswerCount * 10)} color={THEME.purple} />
-        <Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>{t('statistics.activePolls', { count: stats.activePollCount })}</Paragraph>
-        <Paragraph type="secondary" style={{ marginBottom: 0 }}>{t('statistics.bellNotifications', { count: stats.bellCount })}</Paragraph>
-        <Paragraph type="secondary" style={{ marginBottom: 0 }}>{t('statistics.pendingBell', { count: stats.pendingBellCount })}</Paragraph>
-      </Card>
-    </>
-  );
+    </aside>
+  </div>;
 }
 
 function TeacherTab({ teachers }) {
