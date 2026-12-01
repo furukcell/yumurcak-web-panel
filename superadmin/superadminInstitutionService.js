@@ -158,6 +158,13 @@ export async function deleteInstitution(kresId, snapshot) {
   return { users: users.length, children: children.length, classes: classes.length };
 }
 
+export async function setInstitutionCapacity(kresId, kapasite) {
+  const value = Number(kapasite);
+  if (!kresId || !Number.isFinite(value) || value < 1) throw new Error('Kapasite en az 1 olmalı.');
+  await update(ref(database), { [`kresler/${kresId}/kapasite`]: Math.floor(value), [`kresler/${kresId}/updatedAt`]: Date.now() });
+  return { kresId, kapasite: Math.floor(value) };
+}
+
 export async function setInstitutionActive(kresId, aktif) {
   if (!kresId) throw new Error('Kreş ID bulunamadı.');
   await update(ref(database), {
