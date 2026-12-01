@@ -80,6 +80,7 @@ export default function TeachersPage() {
               sinifAdlari,
               sinifIdleri,
               sinifId: sinifIdleri[0] || '',
+              yoneticiYetkisi: Array.isArray(u.roller) ? u.roller.includes('yonetici') : u.rol === 'yonetici',
             };
           })
           .sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
@@ -116,12 +117,13 @@ export default function TeachersPage() {
   const openCreate = () => {
     setEditingId(null);
     form.resetFields();
+    form.setFieldsValue({ yoneticiYetkisi: false });
     setDrawerOpen(true);
   };
 
   const openEdit = (record) => {
     setEditingId(record.id);
-    form.setFieldsValue({ kullaniciAdi: record.kullaniciAdi, ad: record.ad, sinifId: record.sinifId, sifre: '' });
+    form.setFieldsValue({ kullaniciAdi: record.kullaniciAdi, ad: record.ad, sinifId: record.sinifId, sifre: '', yoneticiYetkisi: record.yoneticiYetkisi });
     setDrawerOpen(true);
   };
 
@@ -188,6 +190,7 @@ export default function TeachersPage() {
         sifre: kaydedilenSifre,
         ad: values.ad.trim(),
         rol: 'ogretmen',
+        roller: values.yoneticiYetkisi ? ['ogretmen', 'yonetici'] : ['ogretmen'],
         sinifId: nextSinifId,
         kresId: nextKresId,
         authUid,
@@ -201,6 +204,7 @@ export default function TeachersPage() {
 
       updates[`authKullaniciIndex/${authUid}`] = id;
       updates[`kresKullanicilari/${nextKresId}/ogretmenler/${id}`] = true;
+      updates[`kresKullanicilari/${nextKresId}/yoneticiler/${id}`] = values.yoneticiYetkisi ? true : null;
       updates[`kullaniciKresleri/${id}/${nextKresId}`] = true;
       if (oldTeacher.kresId && oldTeacher.kresId !== nextKresId) {
         updates[`kresKullanicilari/${oldTeacher.kresId}/ogretmenler/${id}`] = null;
@@ -362,6 +366,9 @@ export default function TeachersPage() {
             extra={editingId ? t('teachers.passwordKeep') : t('teachers.passwordDefault')}
           >
             <Input.Password placeholder={editingId ? t('teachers.passwordUnchanged') : t('teachers.passwordDefaultShort')} iconRender={(visible) => (visible ? <EyeTwoTone /> : <EyeInvisibleOutlined />)} />
+          </Form.Item>
+          <Form.Item name="yoneticiYetkisi" label="Aynı zamanda kreş yöneticisi" valuePropName="checked">
+            <Switch checkedChildren="Evet" unCheckedChildren="Hayır" />
           </Form.Item>
           <Form.Item name="sinifId" label={t('teachers.classAssign')}>
             <Select
