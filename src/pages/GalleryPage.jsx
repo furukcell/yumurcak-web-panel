@@ -37,11 +37,11 @@ function toList(data) {
 }
 
 function getChildName(child) {
-  return `${child?.ad || child?.adSoyad || child?.isim || t('gallery.child')} ${child?.soyad || ''}`.trim();
+  return `${child?.ad || child?.adSoyad || child?.isim || 'Çocuk'} ${child?.soyad || ''}`.trim();
 }
 
 function getClassName(classItem) {
-  return classItem?.ad || classItem?.sinifAdi || classItem?.name || t('gallery.class');
+  return classItem?.ad || classItem?.sinifAdi || classItem?.name || 'Sınıf';
 }
 
 function formatDateTime(timestamp) {
@@ -52,11 +52,11 @@ function formatDateTime(timestamp) {
 
 function remainingText(expiresAt, now) {
   const diff = Number(expiresAt || 0) - now;
-  if (diff <= 0) return t('gallery.expired');
+  if (diff <= 0) return 'Süresi doldu';
   const hours = Math.floor(diff / (60 * 60 * 1000));
   const minutes = Math.ceil((diff % (60 * 60 * 1000)) / (60 * 1000));
-  if (hours <= 0) return t('gallery.minutesLeft',{count:minutes});
-  return t('gallery.hoursLeft',{hours,minutes});
+  if (hours <= 0) return `${minutes} dakika kaldı`;
+  return `${hours} saat ${minutes} dakika kaldı`;
 }
 
 function isVideoFile(file) {
@@ -87,7 +87,7 @@ function normalizeMediaItems(item) {
 }
 
 function getGalleryTitle(item) {
-  return item?.baslik || item?.title || item?.aciklama || item?.hedefAdi || t('gallery.share');
+  return item?.baslik || item?.title || item?.aciklama || item?.hedefAdi || 'Paylaşım';
 }
 
 // Mobildeki AdminGalleryScreen.js'in web karşılığı — yönetici tüm kurum,
