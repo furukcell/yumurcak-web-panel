@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Alert, Button, Card, Col, Descriptions, Empty, Progress, Row, Statistic, Table, Tag, Typography } from 'antd';
+import { Alert, Button, Card, Col, Descriptions, Empty, Progress, Row, Statistic, Table, Tag, Typography, Modal, InputNumber, message } from 'antd';
 import { ArrowLeftOutlined, ApartmentOutlined, TeamOutlined, SmileOutlined, ReadOutlined, ThunderboltOutlined, LoginOutlined, RiseOutlined, UsergroupAddOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getPlatformSnapshot, getUsageLogs, normalizeUsageLogs } from './superadminService';
 import { formatInstitutionLocation } from './locationData';
+import { setInstitutionCapacity } from './superadminInstitutionService';
 
 const { Title, Text } = Typography;
 const card = { borderRadius: 16, border: '1px solid #ECECF2', boxShadow: '0 8px 24px rgba(26,20,56,.05)' };
@@ -17,6 +18,9 @@ export default function SuperAdminKresDetail() {
   const [data, setData] = useState(null);
   const [logs, setLogs] = useState([]);
   const [error, setError] = useState('');
+  const [capacityOpen, setCapacityOpen] = useState(false);
+  const [capacityValue, setCapacityValue] = useState(48);
+  const [capacitySaving, setCapacitySaving] = useState(false);
 
   useEffect(() => {
     Promise.all([getPlatformSnapshot(), getUsageLogs()])
@@ -30,6 +34,7 @@ export default function SuperAdminKresDetail() {
   if (!institution) return <Alert type="warning" showIcon message="Kurum bulunamadı" action={<Button onClick={() => navigate('/superadmin/analytics')}>Analitiğe dön</Button>} />;
 
   const name = institution.ad || institution.adSoyad || institution.isim || institution.kresAdi || 'İsimsiz kurum';
+  const saveCapacity = async () => { setCapacitySaving(true); try { await setInstitutionCapacity(id, capacityValue); message.success('Kurum kapasitesi güncellendi.'); setCapacityOpen(false); await getPlatformSnapshot().then(setData); } catch (e) { message.error(e?.message || 'Kapasite güncellenemedi.'); } finally { setCapacitySaving(false); } };
   const users = data.users.filter((x) => x.kresId === id);
   const children = data.children.filter((x) => x.kresId === id);
   const classes = data.classes.filter((x) => x.kresId === id);
@@ -73,7 +78,8 @@ export default function SuperAdminKresDetail() {
       <Button icon={<ArrowLeftOutlined />} type="text" onClick={() => navigate('/superadmin/analytics')}>Analitiğe dön</Button>
       <Button type="primary" icon={<UsergroupAddOutlined />} onClick={() => navigate(`/superadmin/toplu-kurulum?kresId=${encodeURIComponent(id)}`)}>Toplu Kurulum</Button>
     </div>
-    <div style={{ marginBottom: 22 }}><Title level={2} style={{ margin: 0 }}>{name}</Title><Text type="secondary">Kurum ID: {id}</Text></div>
+    <div style={{ marginBottom: 22, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}><div><Title level={2} style={{ margin: 0 }}>{name}</Title><Text type="secondary">Kurum ID: {id} · Kapasite: {Number(institution.kapasite) || 0}</Text></div><Button onClick={() => { setCapacityValue(Number(institution.kapasite) || 48); setCapacityOpen(true); }}>Kapasiteyi Düzenle</Button></div>
+    <Modal title="Kurum öğrenci kapasitesi" open={capacityOpen} onCancel={() => !capacitySaving && setCapacityOpen(false)} onOk={saveCapacity} confirmLoading={capacitySaving}><InputNumber min={1} precision={0} style={{ width: '100%' }} value={capacityValue} onChange={setCapacityValue} /></Modal>
 
     <Row gutter={[16, 16]}>
       <Col xs={24} sm={12} lg={6}><Card style={card}><Statistic title="Kullanıcı" value={users.length} prefix={<TeamOutlined />} /></Card></Col>
