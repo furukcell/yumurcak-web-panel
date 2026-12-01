@@ -27,7 +27,8 @@ export default function ParentsPage() {
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
-  const [aramaMetni, setAramaMetni] = useState('');\n  const [form] = Form.useForm();
+  const [aramaMetni, setAramaMetni] = useState('');
+  const [form] = Form.useForm();
 
   // ── Sınıf filtresi listesi ──────────────────────────────────────
   useEffect(() => {
@@ -315,7 +316,9 @@ export default function ParentsPage() {
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('parents.add')}</Button>
       </div>
 
-      <Space wrap style={{ marginBottom: 16, width: '100%' }}>\n        <Input.Search placeholder={t('parents.filter')} allowClear style={{ width: 320 }} value={aramaMetni} onChange={e=>setAramaMetni(e.target.value)} />\n      <div style={{ maxWidth: 320 }}>
+      <Space wrap style={{ marginBottom: 16, width: '100%' }}>
+        <Input.Search placeholder={t('parents.filter')} allowClear style={{ width: 320 }} value={aramaMetni} onChange={e=>setAramaMetni(e.target.value)} />
+      <div style={{ maxWidth: 320 }}>
         <Select
           allowClear
           placeholder={t('parents.filter')}
@@ -324,7 +327,7 @@ export default function ParentsPage() {
           onChange={setSeciliSinifId}
           options={siniflar.map((s) => ({ value: s.id, label: s.ad }))}
         />
-      </div>
+      </div></Space>
 
       <Table
         rowKey="id"
