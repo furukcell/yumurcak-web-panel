@@ -307,7 +307,8 @@ export default function ParentsPage() {
   ];
 
   return (
-    <div>
+    <div className="parents-page">
+      <style>{`@media print { body * { visibility:hidden !important; } .parents-print-area, .parents-print-area * { visibility:visible !important; } .parents-print-area { position:absolute !important; left:0 !important; top:0 !important; width:100% !important; } .parents-page > div:first-of-type, .parents-page > .ant-space, .parents-print-area .ant-table-pagination { display:none !important; } .parents-page .print-list-title { display:block !important; font-size:20px; font-weight:700; margin-bottom:12px; } .parents-page .ant-table { border:0 !important; } .parents-page .ant-table-thead > tr > th { background:#eee !important; } } .parents-page .print-list-title { display:none; }`}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
         <div>
           <Title level={3} style={{ margin: 0 }}>{t('parents.title')}</Title>
@@ -329,15 +330,15 @@ export default function ParentsPage() {
         />
       </div></Space>
 
-      <Table
+      <div className="parents-print-area"><div className="print-list-title">Veli Listesi</div><Table
         rowKey="id"
         loading={loading}
         columns={columns}
         dataSource={filteredVeliler}
         onRow={(record) => ({ onClick: () => openEdit(record), style: { cursor: 'pointer' } })}
         locale={{ emptyText: <Empty description={t('parents.empty')} /> }}
-        pagination={{ pageSize: 10 }}
-      />
+        pagination={{ pageSize: 1000 }}
+      /></div>
 
       <Drawer
         title={editingId ? t('parents.edit') : t('parents.new')}
