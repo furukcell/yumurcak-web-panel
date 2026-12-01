@@ -123,7 +123,7 @@ export default function TeachersPage() {
 
   const openEdit = (record) => {
     setEditingId(record.id);
-    form.setFieldsValue({ kullaniciAdi: record.kullaniciAdi, ad: record.ad, sinifId: record.sinifId, sifre: '', yoneticiYetkisi: record.yoneticiYetkisi });
+    form.setFieldsValue({ kullaniciAdi: record.kullaniciAdi, ad: record.ad, sinifIds: record.sinifIdleri || (record.sinifId ? [record.sinifId] : []), sifre: '', yoneticiYetkisi: record.yoneticiYetkisi });
     setDrawerOpen(true);
   };
 
@@ -139,7 +139,8 @@ export default function TeachersPage() {
     try {
       const id = editingId || generateId();
       const now = Date.now();
-      const nextSinifId = values.sinifId || '';
+      const nextSinifIds = Array.from(new Set((values.sinifIds || []).map(String).filter(Boolean)));
+      const nextSinifId = nextSinifIds[0] || '';
       const teacherSnap = editingId ? await get(ref(database, `kullanicilar/${id}`)) : null;
       const oldTeacher = teacherSnap?.exists() ? teacherSnap.val() || {} : {};
 
@@ -192,6 +193,7 @@ export default function TeachersPage() {
         rol: 'ogretmen',
         roller: values.yoneticiYetkisi ? ['ogretmen', 'yonetici'] : ['ogretmen'],
         sinifId: nextSinifId,
+        sinifIds: nextSinifIds,
         kresId: nextKresId,
         authUid,
         email,
@@ -216,23 +218,23 @@ export default function TeachersPage() {
 
       Object.entries(siniflarData).forEach(([classId, classData]) => {
         const mevcutIds = Array.isArray(classData?.ogretmenIds) ? classData.ogretmenIds.map(String) : [];
-        if (mevcutIds.includes(String(id)) && classId !== nextSinifId) {
+        if (mevcutIds.includes(String(id)) && !nextSinifIds.includes(String(classId))) {
           updates[`siniflar/${classId}/ogretmenIds`] = mevcutIds.filter((teacherItemId) => teacherItemId !== String(id));
           updates[`siniflar/${classId}/updatedAt`] = now;
           updates[`ogretmenSiniflari/${id}/${classId}`] = null;
         }
       });
 
-      if (nextSinifId) {
-        const targetClass = siniflarData[nextSinifId] || {};
+      nextSinifIds.forEach((classId) => {
+        const targetClass = siniflarData[classId] || {};
         const targetIds = Array.isArray(targetClass.ogretmenIds) ? targetClass.ogretmenIds.map(String) : [];
         const classKresId = targetClass.kresId || nextKresId;
-        updates[`siniflar/${nextSinifId}/ogretmenIds`] = Array.from(new Set([...targetIds, String(id)]));
-        updates[`siniflar/${nextSinifId}/kresId`] = classKresId;
-        updates[`siniflar/${nextSinifId}/updatedAt`] = now;
-        updates[`ogretmenSiniflari/${id}/${nextSinifId}`] = true;
-        updates[`kresSiniflari/${classKresId}/${nextSinifId}`] = true;
-      }
+        updates[`siniflar/${classId}/ogretmenIds`] = Array.from(new Set([...targetIds, String(id)]));
+        updates[`siniflar/${classId}/kresId`] = classKresId;
+        updates[`siniflar/${classId}/updatedAt`] = now;
+        updates[`ogretmenSiniflari/${id}/${classId}`] = true;
+        updates[`kresSiniflari/${classKresId}/${classId}`] = true;
+      });
 
       await update(ref(database), updates);
       message.success(editingId ? t('teachers.updated') : t('teachers.saved'));
@@ -370,8 +372,9 @@ export default function TeachersPage() {
           <Form.Item name="yoneticiYetkisi" label="Aynı zamanda kreş yöneticisi" valuePropName="checked">
             <Switch checkedChildren="Evet" unCheckedChildren="Hayır" />
           </Form.Item>
-          <Form.Item name="sinifId" label={t('teachers.classAssign')}>
+          <Form.Item name="sinifIds" label={t('teachers.classAssign')}>
             <Select
+              mode="multiple"
               allowClear
               placeholder={siniflar.length === 0 ? t('teachers.createClassFirst') : t('teachers.selectClass')}
               disabled={siniflar.length === 0}
