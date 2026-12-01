@@ -183,6 +183,7 @@ export default function DashboardPage() {
 
     return () => {
       subUnsub();
+      kurumUnsub();
       summaryUnsub();
       indexListeners.forEach((unsub) => unsub && unsub());
     };
