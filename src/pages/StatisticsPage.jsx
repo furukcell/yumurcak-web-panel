@@ -15,6 +15,7 @@ import {
   formatDateTimeTr,
 } from '../utils/statisticsHelpers';
 import { exportStatisticsToExcel } from '../utils/statisticsExport';
+import './StatisticsPage.css';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -72,20 +73,10 @@ export default function StatisticsPage() {
   ];
 
   return (
-    <div>
+    <div className="statistics-page">
       <div
-        className="no-print"
-        style={{
-          background: THEME.primary,
-          borderRadius: 20,
-          padding: '20px 24px',
-          marginBottom: 20,
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          flexWrap: 'wrap',
-          gap: 16,
-        }}
+        className="statistics-hero no-print"
+        style={{ marginBottom: 20 }}
       >
         <div>
           <Title level={3} style={{ color: '#fff', margin: 0 }}>{t('statistics.title')}</Title>
@@ -123,13 +114,13 @@ export default function StatisticsPage() {
 }
 
 function SectionTitle({ children }) {
-  return <Title level={5} style={{ marginTop: 4, marginBottom: 12 }}>{children}</Title>;
+  return <Title level={5} className="statistics-section-title">{children}</Title>;
 }
 
 function StatBlock({ icon, value, label, color }) {
   return (
-    <Card size="small" style={{ ...cardStyle(color), textAlign: 'center' }}>
-      <div style={{ fontSize: 26 }}>{icon}</div>
+    <Card size="small" className="statistics-stat-card" style={{ textAlign: 'center' }}>
+      <div className="statistics-stat-icon">{icon}</div>
       <Statistic value={value} valueStyle={{ color, fontWeight: 900, fontSize: 22 }} />
       <Text type="secondary" style={{ fontWeight: 700, fontSize: 12 }}>{label}</Text>
     </Card>
@@ -172,7 +163,7 @@ function GeneralTab({ stats }) {
         <Col xs={12} md={6}><StatBlock icon="🏫" value={stats.totalClasses} label={t('statistics.class')} color={THEME.blue} /></Col>
       </Row>
 
-      <Card style={{ ...cardStyle(THEME.green), marginBottom: 14 }} title={t('statistics.attendanceToday')}>
+      <Card className="statistics-panel attendance-panel" style={{ marginBottom: 14 }} title={t('statistics.attendanceToday')}>
         <ProgressLine label={t('statistics.attendanceProgress', { present: stats.todayPresent, total: stats.todayAttendanceTotal })} percent={stats.todayAttendanceRate} color={THEME.green} />
         <Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>{t('statistics.absentToday', { count: stats.todayAbsent })}</Paragraph>
         <Paragraph type="secondary" style={{ marginBottom: 8 }}>{t('statistics.dailyReportsToday', { count: stats.todayReportCount })}</Paragraph>
@@ -186,7 +177,7 @@ function GeneralTab({ stats }) {
       </Card>
 
       <Card
-        style={{ ...cardStyle(THEME.teal), marginBottom: 14 }}
+        className="statistics-panel enrollment-panel" style={{ marginBottom: 14 }}
         title={<span>{t('statistics.enrollment')}</span>}
       >
         <div style={{ display: 'flex', alignItems: 'flex-end', gap: 10, height: 110, marginBottom: 8 }}>
@@ -215,7 +206,7 @@ function GeneralTab({ stats }) {
         )}
       </Card>
 
-      <Card style={{ ...cardStyle(THEME.blue), marginBottom: 14 }} title={t('statistics.classOccupancy')}>
+      <Card className="statistics-panel class-panel" style={{ marginBottom: 14 }} title={t('statistics.classOccupancy')}>
         {stats.classOccupancy.length ? (
           stats.classOccupancy.map((cls, index) => (
             <div key={cls.id} style={{ paddingTop: index === 0 ? 0 : 10, borderTop: index === 0 ? 'none' : `1px solid ${THEME.border}`, marginTop: index === 0 ? 0 : 10 }}>
@@ -238,14 +229,14 @@ function GeneralTab({ stats }) {
         )}
       </Card>
 
-      <Card style={{ ...cardStyle(THEME.gold), marginBottom: 14 }} title={<span>{t('statistics.paymentStatus')}<ChangeTag value={stats.paymentCollectionRateChange} /></span>}>
+      <Card className="statistics-panel payment-panel" style={{ marginBottom: 14 }} title={<span>{t('statistics.paymentStatus')}<ChangeTag value={stats.paymentCollectionRateChange} /></span>}>
         <ProgressLine label={t('statistics.collectionRate', { rate: stats.paymentCollectionRate })} percent={stats.paymentCollectionRate} color={THEME.gold} />
         <Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>{t('statistics.paid', { amount: formatTL(stats.paidAmount) })}</Paragraph>
         <Paragraph type="secondary" style={{ marginBottom: 0 }}>{t('statistics.pendingLate', { amount: formatTL(stats.pendingAmount) })}</Paragraph>
         <Paragraph type="secondary" style={{ marginBottom: 0 }}>{t('statistics.pendingPaymentRecords', { count: stats.pendingPaymentCount })}</Paragraph>
       </Card>
 
-      <Card style={cardStyle(THEME.purple)} title={t('statistics.parentInteraction')}>
+      <Card className="statistics-panel interaction-panel" title={t('statistics.parentInteraction')}>
         <ProgressLine label={t('statistics.pollAnswers', { count: stats.pollAnswerCount })} percent={Math.min(100, stats.pollAnswerCount * 10)} color={THEME.purple} />
         <Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>{t('statistics.activePolls', { count: stats.activePollCount })}</Paragraph>
         <Paragraph type="secondary" style={{ marginBottom: 0 }}>{t('statistics.bellNotifications', { count: stats.bellCount })}</Paragraph>
@@ -265,7 +256,7 @@ function TeacherTab({ teachers }) {
     <>
       <SectionTitle>{t('statistics.teacherClassUsage')}</SectionTitle>
       {teachers.map((teacher) => (
-        <Card key={teacher.id} style={{ ...cardStyle(), marginBottom: 14 }}>
+        <Card key={teacher.id} className="statistics-panel" style={{ marginBottom: 14 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <div>
               <Text strong>{teacher.name}</Text>
@@ -372,7 +363,7 @@ function ActivityTab({ entries }) {
       <Paragraph type="secondary" style={{ marginBottom: 12 }}>
         {t('statistics.activityDescription', { count: entries.length })}
       </Paragraph>
-      <Card style={cardStyle()}>
+      <Card className="statistics-panel">
         {entries.map((entry, index) => (
           <div
             key={entry.id}
