@@ -395,7 +395,7 @@ export default function ChildrenPage() {
         <div className="metric-card purple"><div className="metric-icon"><TeamOutlined /></div><div><div className="metric-value">{aktifCocuklar.length}</div><div className="metric-label">Aktif Çocuk</div></div></div>
         <div className="metric-card blue"><div className="metric-icon"><BookOutlined /></div><div><div className="metric-value">{siniflar.length}</div><div className="metric-label">Sınıf</div></div></div>
         <div className="metric-card green"><div className="metric-icon"><LinkOutlined /></div><div><div className="metric-value">{aktifCocuklar.filter(c => c.veliler?.length).length}</div><div className="metric-label">Velisi Bağlı</div></div></div>
-        <div className="metric-card orange"><div className="metric-icon"><CalendarOutlined /></div><div><div className="metric-value">{aktifCocuklar.length ? aktifCocuklar.filter(c=>c.yas).length : 0}</div><div className="metric-label">Yaşı Hesaplanan</div></div></div>
+        <div className="metric-card orange"><div className="metric-icon"><CalendarOutlined /></div><div><div className="metric-value">{aktifCocuklar.filter(c=>c.yeniBaslayan && c.uyumDurumu === 'aktif').length}</div><div className="metric-label">Uyum Takibinde</div></div></div>
       </div>
 
       {limitDoldu && (
