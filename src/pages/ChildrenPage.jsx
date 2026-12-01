@@ -24,6 +24,7 @@ export default function ChildrenPage() {
   const [siniflar, setSiniflar] = useState([]);
   const [veliler, setVeliler] = useState([]);
   const [ogrenciLimiti, setOgrenciLimiti] = useState(null);
+  const [kurumKapasitesi, setKurumKapasitesi] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -168,16 +169,18 @@ export default function ChildrenPage() {
 
   // Abonelik öğrenci limiti — mobildeki ChildFormScreen.js'teki aynı kontrol.
   useEffect(() => {
-    if (!kresId) { setOgrenciLimiti(null); return; }
+    if (!kresId) { setOgrenciLimiti(null); setKurumKapasitesi(null); return; }
     const unsub = onValue(ref(database, `abonelikler/${kresId}`), (snap) => {
       const abonelik = snap.val();
       setOgrenciLimiti(abonelik?.ogrenciLimiti ? Number(abonelik.ogrenciLimiti) : null);
     }, () => setOgrenciLimiti(null));
-    return () => unsub();
+    const kurumUnsub = onValue(ref(database, `kresler/${kresId}`), (snap) => setKurumKapasitesi(Number(snap.val()?.kapasite) || null));
+    return () => { unsub(); kurumUnsub(); };
   }, [kresId]);
 
   const aktifCocuklar = children.filter((c) => c.durum !== 'ayrildi');
-  const limitDoldu = ogrenciLimiti != null && aktifCocuklar.length >= ogrenciLimiti;
+  const etkinLimit = [ogrenciLimiti, kurumKapasitesi].filter((v) => v != null && v > 0).reduce((min, v) => Math.min(min, v), Infinity);
+  const limitDoldu = Number.isFinite(etkinLimit) && aktifCocuklar.length >= etkinLimit;
 
   const gorunenCocuklar = children.filter((c) => {
     if (durumFilter === 'tumu') { /* devam */ }
@@ -192,7 +195,7 @@ export default function ChildrenPage() {
 
   const openCreate = () => {
     if (limitDoldu) {
-      message.error(`Öğrenci limitiniz doldu (${aktifCocuklar.length}/${ogrenciLimiti}). Yeni öğrenci eklemek için abonelik / paket yükseltme talebi göndermeniz gerekiyor.`);
+      message.error(`Öğrenci limitiniz doldu (${aktifCocuklar.length}/${etkinLimit}). Yeni öğrenci eklemek için abonelik / paket yükseltme talebi göndermeniz gerekiyor.`);
       return;
     }
     setEditingId(null);
