@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Typography, Table, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Popconfirm, Switch } from 'antd';
-import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined } from '@ant-design/icons';
+import { Typography, Table, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Popconfirm, Switch, Avatar } from 'antd';
+import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined, EditOutlined, UserOutlined, PhoneOutlined } from '@ant-design/icons';
 import { ref, onValue, get, update, query, orderByChild, equalTo } from 'firebase/database';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { database } from '../config/firebase';
@@ -286,11 +286,11 @@ export default function TeachersPage() {
   });
 
   const columns = [
-    { title: t('teachers.name'), dataIndex: 'ad', key: 'ad' },
-    { title: t('teachers.username'), dataIndex: 'kullaniciAdi', key: 'kullaniciAdi', render: (v) => `@${v}` },
-    { title: t('teachers.class'), key: 'sinif', render: (_, r) => (r.sinifAdlari.length ? r.sinifAdlari.join(', ') : <Text type="secondary">{t('teachers.unassigned')}</Text>) },
-    { title: t('teachers.phone'), dataIndex: 'telefon', key: 'telefon' },
-    { title: t('teachers.status'), key: 'aktif', render: (_, r) => <Tag color={r.aktif ? 'green' : 'red'}>{r.aktif ? t('teachers.active') : t('teachers.inactive')}</Tag> },
+    { title: t('teachers.name'), dataIndex: 'ad', key: 'ad', render: (v) => <Space size={10}><Avatar style={{ background: '#dbeafe', color: '#1d4ed8', fontWeight: 700 }}>{(v || '?').charAt(0)}</Avatar><Text strong>{v}</Text></Space> },
+    { title: t('teachers.username'), dataIndex: 'kullaniciAdi', key: 'kullaniciAdi', render: (v) => <Tag bordered={false} color='blue'><UserOutlined /> @{v}</Tag> },
+    { title: t('teachers.class'), key: 'sinif', render: (_, r) => (r.sinifAdlari.length ? <Space wrap>{r.sinifAdlari.map((name,i) => <Tag key={i} bordered={false} color={['purple','blue','green','orange'][i%4]}>{name}</Tag>)}</Space> : <Text type="secondary">{t('teachers.unassigned')}</Text>) },
+    { title: t('teachers.phone'), dataIndex: 'telefon', key: 'telefon', render: (v) => <span style={{ color: '#64748b' }}><PhoneOutlined style={{ marginRight: 8, color: '#2563eb' }} />{v}</span> },
+    { title: t('teachers.status'), key: 'aktif', render: (_, r) => <Tag bordered={false} color={r.aktif ? 'success' : 'error'}>{r.aktif ? t('teachers.active') : t('teachers.inactive')}</Tag> },
     {
       title: '',
       key: 'sil',
