@@ -18,7 +18,7 @@
 .statistics-page .ant-tabs-ink-bar{height:3px!important;border-radius:5px;background:#7c3aed!important}
 .statistics-page .statistics-section-title{font-weight:850!important;color:#171938!important;margin:5px 0 17px!important;letter-spacing:-.3px}
 .statistics-page .statistics-general-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
-.statistics-page .statistics-main-column,.statistics-page .statistics-side-column{display:flex;flex-direction:column;gap:18px;min-width:0}
+.statistics-page .statistics-main-column{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;min-width:0;align-items:start}.statistics-page .statistics-side-column{display:flex;flex-direction:column;gap:18px;min-width:0}
 .statistics-page .statistics-panel{border:1px solid #e9e4ff!important;border-radius:21px!important;background:#fff!important;box-shadow:0 6px 18px rgba(30,25,70,.045)!important;overflow:hidden}
 .statistics-page .statistics-panel .ant-card-head{border-bottom:1px solid #f0ebff!important;padding:0 20px!important;min-height:58px}
 .statistics-page .statistics-panel .ant-card-head-title{font-weight:850;color:#171938;padding:17px 0!important}
@@ -42,14 +42,14 @@
 .statistics-page .statistics-chart-legend span{display:flex;align-items:center;gap:5px}
 .statistics-page .statistics-chart-legend i{width:9px;height:9px;border-radius:3px;background:#25b56b}
 .statistics-page .statistics-chart-legend i.left{background:#f35b7b}
-.statistics-page .statistics-class-row+.statistics-class-row{border-top:1px solid #e5eaf6;margin-top:12px;padding-top:12px}
+.statistics-page .class-panel{grid-column:1/-1}.statistics-page .statistics-class-row+.statistics-class-row{border-top:1px solid #e5eaf6;margin-top:12px;padding-top:12px}
 .statistics-page .statistics-class-unknown{display:flex;justify-content:space-between;align-items:center}
 .statistics-page .statistics-side-metrics{display:flex;flex-direction:column;gap:10px;margin-top:14px;font-size:13px;color:#62677b}
 .statistics-page .statistics-side-metrics span{border-top:1px solid rgba(130,120,160,.13);padding-top:9px}
 .statistics-page .ant-progress-inner,.statistics-page .ant-progress-bg{border-radius:99px!important}
 .statistics-page .ant-tag{border-radius:999px;font-weight:700;padding:3px 10px}
 @media(max-width:1050px){.statistics-page .statistics-general-grid{grid-template-columns:1fr}.statistics-page .statistics-side-column{display:grid;grid-template-columns:1fr 1fr}}
-@media(max-width:768px){.statistics-page .statistics-hero{padding:20px;border-radius:19px}.statistics-page .statistics-hero-actions{width:100%;flex-wrap:wrap}.statistics-page .statistics-kpi-strip{grid-template-columns:1fr 1fr}.statistics-page .statistics-kpi{border-bottom:1px solid rgba(255,255,255,.18)}.statistics-page .statistics-panel .ant-card-body{padding:16px!important}.statistics-page .statistics-side-column{display:flex}.statistics-page .statistics-kpi{padding:12px}.statistics-page .statistics-kpi strong{font-size:23px}}
+@media(max-width:768px){.statistics-page .statistics-main-column{grid-template-columns:1fr}.statistics-page .statistics-hero{padding:20px;border-radius:19px}.statistics-page .statistics-hero-actions{width:100%;flex-wrap:wrap}.statistics-page .statistics-kpi-strip{grid-template-columns:1fr 1fr}.statistics-page .statistics-kpi{border-bottom:1px solid rgba(255,255,255,.18)}.statistics-page .statistics-panel .ant-card-body{padding:16px!important}.statistics-page .statistics-side-column{display:flex}.statistics-page .statistics-kpi{padding:12px}.statistics-page .statistics-kpi strong{font-size:23px}}
 @media print{.statistics-page .statistics-panel{box-shadow:none!important}.statistics-page .statistics-hero{display:none!important}}
 
 /* Refinement: match the Claude statistics mockup — compact cards, icon tiles and balanced two-column overview */
