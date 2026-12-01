@@ -122,12 +122,14 @@ export default function DashboardPage() {
   const [bekleyenOdemeler, setBekleyenOdemeler] = useState([]);
   const [ozetYukleniyor, setOzetYukleniyor] = useState(true);
   const [doluluk, setDoluluk] = useState({ toplamKapasite: 0, kapasiteGirilenSinif: 0 });
+  const [kurumKapasitesi, setKurumKapasitesi] = useState(0);
   const [gelirTrendi, setGelirTrendi] = useState([]);
 
   useEffect(() => {
     const subUnsub = onValue(ref(database, `abonelikler/${kresId}`), (snap) => {
       setAbonelik(snap.val() || null);
     });
+    const kurumUnsub = onValue(ref(database, `kresler/${kresId}`), (snap) => setKurumKapasitesi(Number(snap.val()?.kapasite) || 0));
 
     let summaryActive = false;
     const indexCounts = {
@@ -309,9 +311,7 @@ export default function DashboardPage() {
     return () => { odemelerUnsub(); childrenUnsub(); };
   }, [kresId, i18n.language]);
 
-  // Doluluk oranı: sınıflardaki `kapasite` alanlarının toplamı (bkz.
-  // ClassesPage.jsx). Kapasite girilmemiş sınıflar toplamı etkilemez —
-  // hiçbirinde girilmemişse kart "kapasite girilmemiş" durumunu gösterir.
+  // Genel doluluk, merkezi kurum kapasitesine göre hesaplanır; sınıf kapasiteleri sınıf kırılımında kullanılır.
   useEffect(() => {
     if (!kresId) return;
     const unsub = onValue(
@@ -334,7 +334,8 @@ export default function DashboardPage() {
   const subUrgent = subStatus.key === 'expiring_soon' || subStatus.key === 'expired';
 
   const todayLabel = new Date().toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' });
-  const dolulukOrani = doluluk.toplamKapasite > 0 ? Math.round((istatistik.cocukSayisi / doluluk.toplamKapasite) * 100) : 0;
+  const genelKapasite = kurumKapasitesi || doluluk.toplamKapasite;
+  const dolulukOrani = genelKapasite > 0 ? Math.round((istatistik.cocukSayisi / genelKapasite) * 100) : 0;
   const kpiItems = [
     { key: 'sinifSayisi', label: t('navigation.classes'), icon: <ReadOutlined />, route: '/siniflar' },
     { key: 'cocukSayisi', label: t('navigation.children'), icon: <SmileOutlined />, route: '/cocuklar' },
@@ -378,7 +379,7 @@ export default function DashboardPage() {
             </svg>
             <div>
               <small>{t('common.todayCapacity')}</small>
-              <b>{istatistik.cocukSayisi} / {doluluk.toplamKapasite || '—'} · %{dolulukOrani}</b>
+              <b>{istatistik.cocukSayisi} / {genelKapasite || '—'} · %{dolulukOrani}</b>
             </div>
           </div>
         </div>
