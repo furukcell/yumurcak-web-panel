@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import React, { useEffect, useState } from 'react';
 import { Typography, Table, Button, Drawer, Form, Input, Select, Radio, Segmented, Tag, message, Empty, Space, Popconfirm } from 'antd';
-import { PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { PlusOutlined, DeleteOutlined, TeamOutlined, BookOutlined, LinkOutlined, CalendarOutlined, SearchOutlined, FilterOutlined, EyeOutlined, EditOutlined, CheckCircleFilled, UserOutlined } from '@ant-design/icons';
 import { ref, onValue, get, update } from 'firebase/database';
 import { database } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
@@ -342,59 +342,60 @@ export default function ChildrenPage() {
   };
 
   const columns = [
-    { title: 'Ad Soyad', dataIndex: 'ad', key: 'ad' },
-    { title: t('children.class'), dataIndex: 'sinifAd', key: 'sinifAd', render: (v) => v || <Text type="secondary">{t('children.notSpecified')}</Text> },
-    { title: 'Yaş', dataIndex: 'yas', key: 'yas' },
-    { title: 'Öğretmen', dataIndex: 'ogretmenAd', key: 'ogretmenAd', render: (v) => v || <Text type="secondary">Atanmamış</Text> },
-    {
-      title: t('children.parent'),
-      key: 'veli',
-      render: (_, r) => (r.veliler.length ? r.veliler.map((v) => v.ad).join(', ') : <Text type="secondary">Bağlı değil</Text>),
-    },
-    {
-      title: t('children.adaptation'),
-      key: 'uyum',
-      render: (_, r) => (r.yeniBaslayan ? <Tag color={r.uyumDurumu === 'tamamlandi' ? 'purple' : 'green'}>{r.uyumDurumu === 'tamamlandi' ? 'Tamamlandı' : 'Aktif'}</Tag> : null),
-    },
-    {
-      title: 'Durum',
-      key: 'durum',
-      render: (_, r) => (r.durum === 'ayrildi'
-        ? <Tag color="red">Ayrıldı{r.ayrilmaTarihi ? ` · ${formatChildBirthDate(r.ayrilmaTarihi)}` : ''}</Tag>
-        : <Tag color="green">{t('children.active')}</Tag>),
-    },
-    {
-      title: '',
-      key: 'sil',
-      width: 48,
-      render: (_, r) =>
-        r.durum === 'ayrildi' ? (
-          <Popconfirm
-            title={t('children.deleteTitle')}
-            description={t('children.deleteDesc')}
-            okText={t('children.delete')}
-            okButtonProps={{ danger: true }}
-            cancelText="Vazgeç"
-            onConfirm={(e) => {
-              e?.stopPropagation();
-              handleDelete(r);
-            }}
-            onCancel={(e) => e?.stopPropagation()}
-          >
-            <Button danger type="text" icon={<DeleteOutlined />} loading={deletingId === r.id} onClick={(e) => e.stopPropagation()} />
-          </Popconfirm>
-        ) : null,
-    },
+    { title: 'Ad Soyad', dataIndex: 'ad', key: 'ad', render: (v) => <Space><span className="child-avatar">{(v || '?').charAt(0).toLocaleUpperCase('tr')}</span><Text strong>{v}</Text></Space> },
+    { title: t('children.class'), dataIndex: 'sinifAd', key: 'sinifAd', render: (v) => v ? <Tag className="class-pill"><BookOutlined /> {v}</Tag> : <Text type="secondary">{t('children.notSpecified')}</Text> },
+    { title: 'Yaş', dataIndex: 'yas', key: 'yas', render: (v) => <Space><CalendarOutlined className="table-icon" />{v || '—'}</Space> },
+    { title: 'Öğretmen', dataIndex: 'ogretmenAd', key: 'ogretmenAd', render: (v) => v ? <Space><UserOutlined className="table-icon" />{v}</Space> : <Text type="secondary">Atanmamış</Text> },
+    { title: t('children.parent'), key: 'veli', render: (_, r) => r.veliler.length ? <Tag className="parent-pill"><LinkOutlined /> {r.veliler.map((v) => v.ad).join(', ')}</Tag> : <Tag className="parent-pill unlinked"><LinkOutlined /> Bağlı değil</Tag> },
+    { title: t('children.adaptation'), key: 'uyum', render: (_, r) => r.yeniBaslayan ? <Tag color={r.uyumDurumu === 'tamamlandi' ? 'purple' : 'green'}>{r.uyumDurumu === 'tamamlandi' ? 'Tamamlandı' : 'Aktif'}</Tag> : <Text type="secondary">—</Text> },
+    { title: 'Durum', key: 'durum', render: (_, r) => r.durum === 'ayrildi' ? <Tag color="red">Ayrıldı{r.ayrilmaTarihi ? ` · ${formatChildBirthDate(r.ayrilmaTarihi)}` : ''}</Tag> : <Tag className="active-pill"><CheckCircleFilled /> {t('children.active')}</Tag> },
+    { title: 'İşlemler', key: 'actions', width: 108, render: (_, r) => <Space size={2}><Button type="text" className="action-btn" icon={<EyeOutlined />} aria-label="Görüntüle" onClick={(e) => { e.stopPropagation(); openEdit(r); }} /><Button type="text" className="action-btn" icon={<EditOutlined />} aria-label="Düzenle" onClick={(e) => { e.stopPropagation(); openEdit(r); }} />{r.durum === 'ayrildi' && <Popconfirm title={t('children.deleteTitle')} description={t('children.deleteDesc')} okText={t('children.delete')} okButtonProps={{ danger: true }} cancelText="Vazgeç" onConfirm={(e) => { e?.stopPropagation(); handleDelete(r); }} onCancel={(e) => e?.stopPropagation()}><Button danger type="text" className="action-btn" icon={<DeleteOutlined />} loading={deletingId === r.id} onClick={(e) => e.stopPropagation()} /></Popconfirm>}</Space> },
   ];
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-        <div>
-          <Title level={3} style={{ margin: 0 }}>{t('children.title')}</Title>
-          <Text type="secondary">{aktifCocuklar.length} aktif çocuk{children.length !== aktifCocuklar.length ? ` · ${children.length - aktifCocuklar.length} ayrıldı` : ''}</Text>
-        </div>
+    <div className="children-page">
+      <style>{`
+        .children-page { color: #17153b; }
+        .children-page .children-head { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:20px; }
+        .children-page .children-head h3 { margin:0 !important; font-weight:750; }
+        .children-page .metric-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px; margin:18px 0 22px; }
+        .children-page .metric-card { border:1px solid #ece7ff; border-radius:18px; padding:17px 18px; display:flex; align-items:center; gap:14px; min-height:92px; box-shadow:0 4px 14px rgba(77,45,155,.04); }
+        .children-page .metric-card.purple { background:linear-gradient(120deg,#f5edff,#fbf9ff); }
+        .children-page .metric-card.blue { background:linear-gradient(120deg,#eff7ff,#fbfdff); border-color:#e3efff; }
+        .children-page .metric-card.green { background:linear-gradient(120deg,#effcf4,#fbfffd); border-color:#e0f4e8; }
+        .children-page .metric-card.orange { background:linear-gradient(120deg,#fff7ed,#fffdfa); border-color:#ffeddb; }
+        .children-page .metric-icon { width:58px;height:58px;border-radius:17px;display:flex;align-items:center;justify-content:center;font-size:24px; }
+        .children-page .purple .metric-icon {background:#eadbff;color:#722ed1}.children-page .blue .metric-icon {background:#dceeff;color:#1677ff}.children-page .green .metric-icon {background:#d8f7e4;color:#16a34a}.children-page .orange .metric-icon {background:#ffebd3;color:#d97706}
+        .children-page .metric-value { font-size:25px; font-weight:800; line-height:1.1; }
+        .children-page .metric-label { font-size:13px; margin-top:4px; font-weight:600; opacity:.8; }
+        .children-page .table-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+        .children-page .toolbar-search { width:min(460px,100%); }
+        .children-page .ant-table { border:1px solid #eee9ff; border-radius:16px; overflow:hidden; }
+        .children-page .ant-table-thead > tr > th { background:#f4efff !important; color:#29214b; font-weight:700; }
+        .children-page .ant-table-tbody > tr > td { border-bottom:1px solid #f0edfa; transition:background .15s; }
+        .children-page .ant-table-tbody > tr:nth-child(even) > td { background:#faf8ff; }
+        .children-page .ant-table-tbody > tr:hover > td { background:#f0eaff !important; }
+        .children-page .child-avatar { display:inline-flex; width:36px;height:36px;border-radius:50%;align-items:center;justify-content:center;background:#eee3ff;color:#722ed1;font-weight:800;font-size:15px; }
+        .children-page .class-pill { border-radius:999px;background:#f3eaff;color:#6f35c9;border:1px solid #e9dcff;padding:4px 10px;font-weight:600; }
+        .children-page .parent-pill { border-radius:999px;background:#fff6e9;color:#b96b0b;border:1px solid #ffebd1;padding:4px 10px; }
+        .children-page .parent-pill.unlinked { color:#b96b0b; }
+        .children-page .active-pill { border:0;border-radius:999px;background:#e9f9ee;color:#159447;padding:4px 10px;font-weight:700; }
+        .children-page .table-icon { color:#722ed1; }
+        .children-page .action-btn { color:#5b35b5;border-radius:9px; }
+        .children-page .action-btn:hover { background:#eee5ff;color:#722ed1; }
+        @media(max-width:1050px){.children-page .metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+        @media(max-width:640px){.children-page .metric-grid{grid-template-columns:1fr 1fr;gap:8px}.children-page .metric-card{padding:12px;min-height:75px}.children-page .metric-icon{width:42px;height:42px;font-size:19px}.children-page .metric-value{font-size:20px}.children-page .children-head{flex-direction:column}}
+      `}</style>
+      <div className="children-head">
+        <div><Title level={3} style={{ margin: 0 }}>{t('children.title')}</Title><Text type="secondary">{t('children.subtitle', 'Kuruma kayıtlı çocukları yönetin, sınıflara atayın ve gelişimlerini takip edin.')}</Text></div>
         <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('children.add')}</Button>
+      </div>
+
+      <div className="metric-grid">
+        <div className="metric-card purple"><div className="metric-icon"><TeamOutlined /></div><div><div className="metric-value">{aktifCocuklar.length}</div><div className="metric-label">Aktif Çocuk</div></div></div>
+        <div className="metric-card blue"><div className="metric-icon"><BookOutlined /></div><div><div className="metric-value">{siniflar.length}</div><div className="metric-label">Sınıf</div></div></div>
+        <div className="metric-card green"><div className="metric-icon"><LinkOutlined /></div><div><div className="metric-value">{aktifCocuklar.filter(c => c.veliler?.length).length}</div><div className="metric-label">Velisi Bağlı</div></div></div>
+        <div className="metric-card orange"><div className="metric-icon"><CalendarOutlined /></div><div><div className="metric-value">{aktifCocuklar.length ? aktifCocuklar.filter(c=>c.yas).length : 0}</div><div className="metric-label">Yaşı Hesaplanan</div></div></div>
       </div>
 
       {limitDoldu && (
@@ -403,34 +404,12 @@ export default function ChildrenPage() {
         </div>
       )}
 
-      <Space wrap style={{ marginBottom: 12 }}>
-        <Segmented
-          value={durumFilter}
-          onChange={setDurumFilter}
-          options={[
-            { label: 'Aktif', value: 'aktif' },
-            { label: 'Ayrılan', value: 'ayrildi' },
-            { label: 'Tümü', value: 'tumu' },
-          ]}
-        />
-        <Input.Search
-          placeholder={t('children.search')}
-          allowClear
-          style={{ width: 280 }}
-          value={aramaMetni}
-          onChange={(e) => setAramaMetni(e.target.value)}
-        />
-      </Space>
+      <div className="table-toolbar">
+        <Segmented value={durumFilter} onChange={setDurumFilter} options={[{ label: `Aktif (${aktifCocuklar.length})`, value: 'aktif' },{ label: `Ayrılan (${children.length-aktifCocuklar.length})`, value: 'ayrildi' },{ label: `Tümü (${children.length})`, value: 'tumu' }]} />
+        <Space wrap><Input className="toolbar-search" prefix={<SearchOutlined />} placeholder={t('children.search')} allowClear value={aramaMetni} onChange={(e)=>setAramaMetni(e.target.value)} /><Button icon={<FilterOutlined />} onClick={()=>{setAramaMetni('');setDurumFilter('aktif');}}>Filtreleri sıfırla</Button></Space>
+      </div>
 
-      <Table
-        rowKey="id"
-        loading={loading}
-        columns={columns}
-        dataSource={gorunenCocuklar}
-        onRow={(record) => ({ onClick: () => openEdit(record), style: { cursor: 'pointer' } })}
-        locale={{ emptyText: <Empty description={t('children.empty')} /> }}
-        pagination={{ pageSize: 10 }}
-      />
+      <Table rowKey="id" loading={loading} columns={columns} dataSource={gorunenCocuklar} locale={{ emptyText: <Empty description={t('children.empty')} /> }} pagination={{ pageSize: 10 }} scroll={{ x: 1100 }} />
 
       <Drawer
         title={editingId ? t('children.edit') : t('children.new')}
