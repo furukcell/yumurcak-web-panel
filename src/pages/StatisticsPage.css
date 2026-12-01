@@ -1,17 +1,21 @@
 .statistics-page{--stat-purple:#6d28d9;--stat-ink:#171938}
-.statistics-page .statistics-hero{background:linear-gradient(115deg,#6d28d9,#7c3aed 52%,#9333ea);border-radius:22px;padding:22px 26px;color:#fff;box-shadow:0 12px 28px rgba(109,40,217,.18)}
-.statistics-page .statistics-hero h3{color:#fff!important;font-weight:800!important}
-.statistics-page .statistics-hero .ant-btn{border:0;border-radius:12px;font-weight:700;box-shadow:0 3px 10px rgba(35,15,80,.12)}
-.statistics-page .ant-tabs-nav{margin-bottom:22px!important}.statistics-page .ant-tabs-nav:before{border-color:#e9e4ff!important}
-.statistics-page .ant-tabs-tab{padding:11px 16px!important;border-radius:13px;font-weight:650}.statistics-page .ant-tabs-tab-active{background:#f3edff!important;border-radius:13px!important}
+.statistics-page .statistics-hero{display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap;background:linear-gradient(115deg,#5b21b6,#7c3aed 58%,#a855f7);border-radius:22px;padding:24px 28px;color:#fff;box-shadow:0 14px 30px rgba(109,40,217,.22)}
+.statistics-page .statistics-hero h3{color:#fff!important;font-weight:850!important;letter-spacing:-.4px}
+.statistics-page .statistics-hero .ant-btn{border:0;border-radius:12px;font-weight:750;box-shadow:0 3px 10px rgba(35,15,80,.12);height:38px}
+.statistics-page .ant-tabs-nav{margin-bottom:24px!important}.statistics-page .ant-tabs-nav:before{border-color:#e9e4ff!important}
+.statistics-page .ant-tabs-tab{padding:12px 18px!important;border-radius:14px;font-weight:700;transition:all .2s}.statistics-page .ant-tabs-tab-active{background:#f3edff!important;border-radius:14px!important}
 .statistics-page .ant-tabs-ink-bar{height:3px!important;border-radius:5px;background:#7c3aed!important}
-.statistics-page .statistics-section-title{font-weight:800!important;color:#171938!important;margin:4px 0 15px!important}
-.statistics-page .statistics-stat-card{border:1px solid #e9e4ff!important;border-radius:18px!important;overflow:hidden;box-shadow:0 5px 15px rgba(52,33,100,.05)!important;background:#fff!important;transition:transform .18s,box-shadow .18s}
-.statistics-page .statistics-stat-card:hover{transform:translateY(-2px);box-shadow:0 9px 22px rgba(52,33,100,.09)!important}
-.statistics-page .statistics-stat-card .ant-card-body{padding:18px 12px!important}.statistics-page .statistics-stat-icon{display:inline-flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:17px;background:#f2eaff;font-size:28px;margin-bottom:8px}
-.statistics-page .statistics-stat-card .ant-statistic-content{font-size:29px!important;font-weight:850!important;letter-spacing:-1px}
-.statistics-page .statistics-panel{border:1px solid #e9e4ff!important;border-radius:18px!important;background:linear-gradient(145deg,#fff,#fcfaff)!important;box-shadow:0 5px 16px rgba(52,33,100,.045)!important;overflow:hidden}
-.statistics-page .statistics-panel .ant-card-head{border-bottom:1px solid #f0ebff!important;padding:0 20px!important;min-height:56px}.statistics-page .statistics-panel .ant-card-head-title{font-weight:800;color:#171938;padding:17px 0!important}.statistics-page .statistics-panel .ant-card-body{padding:20px!important}
-.statistics-page .attendance-panel{background:linear-gradient(145deg,#fff,#f3fff8)!important;border-color:#d8f4e5!important}.statistics-page .enrollment-panel{background:linear-gradient(145deg,#fff,#f3fbff)!important;border-color:#d9effb!important}.statistics-page .class-panel{background:linear-gradient(145deg,#fff,#f5f8ff)!important;border-color:#dce7ff!important}.statistics-page .payment-panel{background:linear-gradient(145deg,#fff,#fffaf0)!important;border-color:#f7e7bd!important}.statistics-page .interaction-panel{background:linear-gradient(145deg,#fff,#faf5ff)!important;border-color:#eadcff!important}
-.statistics-page .ant-progress-inner,.statistics-page .ant-progress-bg{border-radius:99px!important}.statistics-page .ant-tag{border-radius:999px;font-weight:650;padding:3px 9px}
-@media(max-width:768px){.statistics-page .statistics-hero{padding:18px;border-radius:17px}.statistics-page .statistics-panel .ant-card-body{padding:15px!important}}@media print{.statistics-page .statistics-panel,.statistics-page .statistics-stat-card{box-shadow:none!important}}
+.statistics-page .statistics-section-title{font-weight:850!important;color:#171938!important;margin:5px 0 17px!important;letter-spacing:-.3px}
+.statistics-page .statistics-stat-card{position:relative;border:1px solid color-mix(in srgb,var(--stat-accent) 22%,white)!important;border-radius:20px!important;overflow:hidden;box-shadow:0 7px 20px rgba(30,25,70,.06)!important;background:linear-gradient(145deg,color-mix(in srgb,var(--stat-accent) 7%,white),#fff)!important;transition:transform .2s,box-shadow .2s}
+.statistics-page .statistics-stat-card:before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--stat-accent)}
+.statistics-page .statistics-stat-card:hover{transform:translateY(-3px);box-shadow:0 12px 25px rgba(30,25,70,.11)!important}
+.statistics-page .statistics-stat-card .ant-card-body{padding:21px 14px 18px!important}
+.statistics-page .statistics-stat-icon{display:flex;align-items:center;justify-content:center;width:62px;height:62px;border-radius:20px;font-size:30px;margin:0 auto 10px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}
+.statistics-page .statistics-stat-card .ant-statistic-content{font-size:34px!important;font-weight:900!important;letter-spacing:-1.3px;line-height:1.1}
+.statistics-page .statistics-stat-card .ant-statistic{margin-bottom:5px}
+.statistics-page .statistics-panel{border:1px solid #e9e4ff!important;border-radius:20px!important;background:#fff!important;box-shadow:0 6px 18px rgba(30,25,70,.045)!important;overflow:hidden}
+.statistics-page .statistics-panel .ant-card-head{border-bottom:1px solid #f0ebff!important;padding:0 22px!important;min-height:58px}.statistics-page .statistics-panel .ant-card-head-title{font-weight:850;color:#171938;padding:18px 0!important}.statistics-page .statistics-panel .ant-card-body{padding:22px!important}
+.statistics-page .attendance-panel{background:linear-gradient(140deg,#fff,#f1fff7)!important;border-color:#d6f3e2!important}.statistics-page .enrollment-panel{background:linear-gradient(140deg,#fff,#f1faff)!important;border-color:#d6edf9!important}.statistics-page .class-panel{background:linear-gradient(140deg,#fff,#f4f7ff)!important;border-color:#dce6ff!important}.statistics-page .payment-panel{background:linear-gradient(140deg,#fff,#fff9ed)!important;border-color:#f4e5bd!important}.statistics-page .interaction-panel{background:linear-gradient(140deg,#fff,#faf4ff)!important;border-color:#e9d9ff!important}
+.statistics-page .ant-progress-inner,.statistics-page .ant-progress-bg{border-radius:99px!important}.statistics-page .ant-tag{border-radius:999px;font-weight:700;padding:3px 10px}
+@media(max-width:768px){.statistics-page .statistics-hero{padding:18px;border-radius:17px}.statistics-page .statistics-hero .ant-space{width:100%;flex-wrap:wrap}.statistics-page .statistics-panel .ant-card-body{padding:16px!important}.statistics-page .statistics-stat-card .ant-card-body{padding:16px 10px!important}}
+@media print{.statistics-page .statistics-panel,.statistics-page .statistics-stat-card{box-shadow:none!important}}
