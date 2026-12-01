@@ -12,6 +12,7 @@ import { usernameToEmail, normalizeUsername } from '../utils/authHelpers';
 import { getSecondaryAuth, releaseSecondaryAuth } from '../utils/secondaryAuth';
 import { deleteKullaniciHesabi } from '../utils/userDelete';
 import { denetimKaydiYaz } from '../utils/auditLog';
+import InstitutionCredentialsPrint from '../components/InstitutionCredentialsPrint';
 
 const { Title, Text } = Typography;
 
@@ -298,7 +299,7 @@ export default function AdministratorsPage() {
           </div>
           <Text type="secondary">{t('administrators.summary', { total: yoneticiler.length, active: aktifSayisi })}</Text>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('administrators.add')}</Button>
+        <Space wrap><InstitutionCredentialsPrint kresId={kresId} /><Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('administrators.add')}</Button></Space>
       </div>
 
       <Input.Search
