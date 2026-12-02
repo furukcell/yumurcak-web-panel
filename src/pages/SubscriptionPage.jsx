@@ -7,6 +7,7 @@ import { THEME } from '../theme';
 import { getSubscriptionStatus, getSubscriptionEndDate } from '../utils/subscriptionStatus';
 import { useTranslation } from 'react-i18next';
 import { SELF_SERVICE_PAYMENT_ENABLED, SUPPORT_EMAIL, SUPPORT_WHATSAPP } from '../config/featureFlags';
+import OfficialDocumentsPaymentCard from '../components/OfficialDocumentsPaymentCard';
 
 const { Title, Text, Paragraph } = Typography;
 
@@ -200,6 +201,7 @@ export default function SubscriptionPage() {
       </Row>
         </>
       )}
+      <OfficialDocumentsPaymentCard editable={false} />
       {!SELF_SERVICE_PAYMENT_ENABLED && (
         <Card style={{ marginBottom: 16, borderColor: THEME.border }} title={t('subscription.contactTitle')}>
           <Paragraph type="secondary">{t('subscription.contactDesc')}</Paragraph>
