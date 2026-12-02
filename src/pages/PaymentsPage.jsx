@@ -501,7 +501,11 @@ export default function PaymentsPage() {
       const updates = {};
       plan.items.forEach((o) => { updates[o.id] = null; });
       await update(ref(database, 'odemeler'), updates);
-      message.success('Ödeme planının tüm taksitleri silindi.');
+      // Firebase realtime listener zaten günceller; yerel listeyi de anında
+      // temizleyerek özetlerin ve tablonun yenileme beklemeden güncellenmesini sağla.
+      const silinenIdler = new Set(plan.items.map((o) => o.id));
+      setOdemeler((prev) => prev.filter((o) => !silinenIdler.has(o.id)));
+      message.success('Ödeme planının tüm taksitleri silindi. Liste ve özetler güncellendi.');
       denetimKaydiYaz({ kresId, kullanici, islem: 'sil', modul: 'Ödemeler', hedef: plan.items[0]?.cocukAd || '', detay: `Ödeme planının tamamı silindi · ${plan.total} taksit · ${plan.paid} ödenmiş · ${plan.left} bekleyen` });
       planKapat();
     } catch {
