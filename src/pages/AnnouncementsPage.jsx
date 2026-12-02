@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Typography, List, Button, Drawer, Form, Input, Switch, Tag, message, Empty, Space, Card, Segmented, Statistic } from 'antd';
-import { PlusOutlined, EditOutlined, NotificationOutlined, TeamOutlined, ReadOutlined, UserOutlined, ExclamationCircleOutlined, BellOutlined, SendOutlined } from '@ant-design/icons';
-import { ref, onValue, get, set, push, query, orderByChild, equalTo } from 'firebase/database';
+import { Typography, List, Button, Drawer, Form, Input, Switch, Tag, message, Empty, Space, Card, Segmented, Statistic, Popconfirm } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, NotificationOutlined, TeamOutlined, ReadOutlined, UserOutlined, ExclamationCircleOutlined, BellOutlined, SendOutlined } from '@ant-design/icons';
+import { ref, onValue, get, set, push, remove, query, orderByChild, equalTo } from 'firebase/database';
 import { database } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
 import { THEME } from '../theme';
@@ -103,6 +103,26 @@ export default function AnnouncementsPage() {
     finally { setSaving(false); }
   };
 
+  const handleDelete = async (item) => {
+    try {
+      const snap = await get(ref(database, `duyurular/${item.id}`));
+      if (!snap.exists()) {
+        message.warning('Duyuru zaten silinmiş.');
+        return;
+      }
+      const current = snap.val() || {};
+      if (current.kresId && current.kresId !== kresId) {
+        message.error('Bu duyuruyu silme yetkiniz yok.');
+        return;
+      }
+      await remove(ref(database, `duyurular/${item.id}`));
+      message.success('Duyuru silindi.');
+    } catch (error) {
+      console.error('Duyuru silinemedi:', error);
+      message.error('Duyuru silinemedi. Lütfen tekrar deneyin.');
+    }
+  };
+
   const classNameFor = (id) => classes.find((c) => c.id === id)?.ad || 'Sınıf';
   const targetLabel = (item) => item.targetRole === 'sinif' ? `Sınıf Velileri · ${classNameFor(item.sinifId)}` : TARGET_OPTIONS.find((o) => o.key === item.targetRole)?.label || 'Tüm Kurum';
   const filtered = listFilter === 'urgent' ? announcements.filter(a => a.priority === 'urgent') : listFilter === 'all' ? announcements : announcements.filter(a => a.targetRole === listFilter);
@@ -133,7 +153,20 @@ export default function AnnouncementsPage() {
                   <Paragraph type="secondary" ellipsis={{rows:3}} style={{marginBottom:12,lineHeight:1.65}}>{item.message||item.icerik}</Paragraph>
                   <Space wrap size={[8,8]}><Tag icon={item.targetRole==='sinif'?<TeamOutlined />:item.targetRole==='veli'?<UserOutlined />:item.targetRole==='ogretmen'?<ReadOutlined />:<NotificationOutlined />} color={item.targetRole==='sinif'?'blue':item.targetRole==='veli'?'green':item.targetRole==='ogretmen'?'orange':'purple'}>{targetLabel(item)}</Tag><Text type="secondary" style={{fontSize:12}}>{item.senderName||''}{item.senderName?' · ':''}{item.createdAt?new Date(item.createdAt).toLocaleDateString('tr-TR'):''}</Text></Space>
                 </div>
-                <Button type="default" shape="circle" icon={<EditOutlined />} aria-label="Duyuruyu düzenle" />
+                <Space>
+                  <Button type="default" shape="circle" icon={<EditOutlined />} aria-label="Duyuruyu düzenle" onClick={(event) => { event.stopPropagation(); openEdit(item); }} />
+                  <Popconfirm
+                    title="Duyuruyu sil"
+                    description={`“${item.title || item.baslik || 'Bu duyuru'}” kalıcı olarak silinecek. Emin misiniz?`}
+                    okText="Evet, sil"
+                    cancelText="Vazgeç"
+                    okButtonProps={{ danger: true }}
+                    onConfirm={(event) => { event?.stopPropagation?.(); handleDelete(item); }}
+                    onCancel={(event) => event?.stopPropagation?.()}
+                  >
+                    <Button danger type="default" shape="circle" icon={<DeleteOutlined />} aria-label="Duyuruyu sil" onClick={(event) => event.stopPropagation()} />
+                  </Popconfirm>
+                </Space>
               </div>
             </div>
           </List.Item>
