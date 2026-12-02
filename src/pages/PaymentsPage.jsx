@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Typography, List, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Row, Col, Card, Modal, Progress, Checkbox, Segmented, DatePicker, Table, Tooltip } from 'antd';
 import dayjs from 'dayjs';
-import { PlusOutlined, LeftOutlined, RightOutlined, WalletOutlined, CalendarOutlined, HourglassOutlined, WarningOutlined, ClockCircleOutlined, DatabaseOutlined, AimOutlined, SearchOutlined, FilterOutlined, EyeOutlined, EditOutlined, DeleteOutlined, CheckCircleFilled } from '@ant-design/icons';
+import { PlusOutlined, LeftOutlined, RightOutlined, WalletOutlined, CalendarOutlined, HourglassOutlined, WarningOutlined, ClockCircleOutlined, DatabaseOutlined, AimOutlined, SearchOutlined, FilterOutlined, EyeOutlined, EditOutlined, DeleteOutlined, CheckCircleFilled, CheckCircleOutlined } from '@ant-design/icons';
 import { ref, onValue, set, push, update, remove, query, orderByChild, equalTo } from 'firebase/database';
 import { database } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
@@ -238,6 +238,52 @@ export default function PaymentsPage() {
   function odendiYap(item) {
     setTahsilatModalItem(item);
     tahsilatForm.setFieldsValue({ tutar: item.kalanNumber, tarih: todayKey(), yontem: 'nakit', aciklama: '' });
+  }
+
+  function tekKayitTamamla(item) {
+    if (!item || item.kalanNumber <= 0) return;
+    Modal.confirm({
+      title: 'Bu ayın ödemesini tamamen kapat?',
+      content: `${item.cocukAd} · ${item.donem || 'Seçili ay'} için kalan ${formatMoneyZero(item.kalanNumber)} tutarındaki borç ödendi olarak işaretlenecek.`,
+      okText: 'Ödendi Yap',
+      cancelText: 'Vazgeç',
+      onOk: async () => {
+        try {
+          const amount = item.kalanNumber;
+          const totalCollected = item.tahsilatNumber + amount;
+          const key = push(ref(database, `odemeler/${item.id}/tahsilatlar`)).key;
+          const today = todayKey();
+          const now = Date.now();
+          await update(ref(database, `odemeler/${item.id}`), {
+            [`tahsilatlar/${key}`]: {
+              tutar: amount,
+              tarih: today,
+              yontem: 'diger',
+              aciklama: 'Aylık kayıt tek işlemle ödendi olarak işaretlendi',
+              createdAt: now,
+              createdBy: kullanici?.uid || kullanici?.id || '',
+            },
+            tahsilatToplam: totalCollected,
+            tahsilatDurumu: 'tamamlandi',
+            durum: 'odendi',
+            status: 'odendi',
+            odemeTarihi: today,
+            updatedAt: now,
+          });
+          message.success(`${item.donem || 'Aylık'} kaydı ödendi olarak kapatıldı.`);
+          denetimKaydiYaz({
+            kresId,
+            kullanici,
+            islem: 'guncelle',
+            modul: 'Ödemeler',
+            hedef: item.cocukAd,
+            detay: `${item.donem} · ${formatMoneyZero(amount)} kalan tutar tek işlemle ödendi olarak işaretlendi`,
+          });
+        } catch {
+          message.error('Ödeme kaydı güncellenemedi.');
+        }
+      },
+    });
   }
 
   async function tahsilatKaydet() {
@@ -702,7 +748,11 @@ export default function PaymentsPage() {
       title: 'İşlemler', key: 'actions', fixed: 'right', width: 154,
       render: (_, item) => <Space size={4}>
         <Tooltip title="Görüntüle"><Button size="small" shape="circle" icon={<EyeOutlined />} onClick={() => openEdit(item)} /></Tooltip>
-        {item.kalanNumber > 0 && <Tooltip title="Tahsilat ekle"><Button size="small" shape="circle" type="primary" style={{ background: THEME.primary }} icon={<PlusOutlined />} onClick={() => odendiYap(item)} /></Tooltip>}
+        {item.kalanNumber > 0 && <>
+          <Tooltip title="Bu ayın kalan tutarını tamamen ödendi yap"><Button size="small" shape="circle" type="primary" style={{ background: THEME.green, borderColor: THEME.green }} icon={<CheckCircleOutlined />} onClick={() => tekKayitTamamla(item)} />
+          </Tooltip>
+          <Tooltip title="Parçalı tahsilat ekle"><Button size="small" shape="circle" icon={<PlusOutlined />} onClick={() => odendiYap(item)} /></Tooltip>
+        </>}
         <Tooltip title="Düzenle"><Button size="small" shape="circle" icon={<EditOutlined />} onClick={() => openEdit(item)} /></Tooltip>
         <Tooltip title="Sil"><Button size="small" shape="circle" danger icon={<DeleteOutlined />} onClick={() => odemeSilOnayla(item)} /></Tooltip>
       </Space>,
