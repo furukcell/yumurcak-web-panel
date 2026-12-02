@@ -276,7 +276,7 @@ export default function PaymentsPage() {
 
   function seciliOdendiOnayla() {
     if (!seciliListe.length || bulkBusy) return;
-    const toplam = seciliListe.reduce((total, o) => total + o.tutarNumber, 0);
+    const toplam = seciliListe.reduce((total, o) => total + o.kalanNumber, 0);
     Modal.confirm({
       title: t('payments.confirmBulkTitle'),
       content: t('payments.confirmBulkBody', { count: seciliListe.length, total: formatMoneyZero(toplam) }),
@@ -293,6 +293,10 @@ export default function PaymentsPage() {
       const now = Date.now();
       const bugun = todayKey();
       seciliListe.forEach((o) => {
+        const collectionKey = push(ref(database, `odemeler/${o.id}/tahsilatlar`)).key;
+        updates[`${o.id}/tahsilatlar/${collectionKey}`] = { tutar: o.kalanNumber, tarih: bugun, yontem: 'diger', aciklama: 'Toplu ödendi olarak işaretlendi', createdAt: now, createdBy: kullanici?.uid || kullanici?.id || '' };
+        updates[`${o.id}/tahsilatToplam`] = o.tutarNumber;
+        updates[`${o.id}/tahsilatDurumu`] = 'tamamlandi';
         updates[`${o.id}/durum`] = 'odendi';
         updates[`${o.id}/status`] = 'odendi';
         updates[`${o.id}/odemeTarihi`] = o.odemeTarihi || bugun;
@@ -682,6 +686,17 @@ export default function PaymentsPage() {
                 {plan && (
                   <div style={{ marginTop: 10, background: THEME.primarySoft, color: THEME.primaryDark, borderRadius: 8, padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
                     {t('payments.planProgress', { paid: plan.paid, total: plan.total, left: plan.left, amount: formatMoneyZero(plan.leftAmount) })}
+                  </div>
+                )}
+                {Object.keys(safeObject(item.tahsilatlar)).length > 0 && (
+                  <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 10, background: '#FAFAFC' }}>
+                    <Text type="secondary" style={{ fontSize: 11, fontWeight: 700 }}>TAHSİLAT GEÇMİŞİ</Text>
+                    {Object.entries(safeObject(item.tahsilatlar)).map(([key, tahsilat]) => (
+                      <div key={key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 5, fontSize: 12 }}>
+                        <Text type="secondary">{tahsilat.tarih || '-'} · {({ nakit: 'Nakit', havale: 'Havale/EFT', kart: 'Kart', diger: 'Diğer' })[tahsilat.yontem] || tahsilat.yontem || 'Ödeme'}</Text>
+                        <Text strong style={{ color: THEME.green }}>{formatMoney(tahsilat.tutar || tahsilat.amount)}</Text>
+                      </div>
+                    ))}
                   </div>
                 )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTop: `1px solid ${THEME.border}` }}>
