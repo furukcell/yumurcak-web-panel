@@ -34,7 +34,7 @@ function daysUntilDue(value) {
   if (!value) return null;
   const raw = String(value).trim();
   let due;
-  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
     const [year, month, day] = raw.split('-').map(Number);
     due = new Date(year, month - 1, day);
   } else {
