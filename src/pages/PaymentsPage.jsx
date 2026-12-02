@@ -283,6 +283,50 @@ export default function PaymentsPage() {
     setSecili({});
   }
 
+  function listedekiBekleyenleriOdendiYap() {
+    const hedefler = filtered.filter((o) => o.kalanNumber > 0);
+    if (!hedefler.length || bulkBusy) return;
+    const toplam = hedefler.reduce((total, o) => total + o.kalanNumber, 0);
+    Modal.confirm({
+      title: 'Listedeki tüm bekleyen ödemeler kapatılsın mı?',
+      content: `${hedefler.length} ödeme kaydı, toplam ${formatMoneyZero(toplam)} tutarında tahsil edilmiş olarak işaretlenecek. Kısmi ödemelerde yalnızca kalan tutar eklenecek.`,
+      okText: 'Hepsini ödendi yap',
+      cancelText: t('common.cancel'),
+      okButtonProps: { style: { background: THEME.green, borderColor: THEME.green } },
+      onOk: async () => {
+        setBulkBusy(true);
+        try {
+          const updates = {};
+          const now = Date.now();
+          const bugun = todayKey();
+          hedefler.forEach((o) => {
+            const collectionKey = push(ref(database, `odemeler/${o.id}/tahsilatlar`)).key;
+            const yeniToplam = o.tahsilatNumber + o.kalanNumber;
+            updates[`${o.id}/tahsilatlar/${collectionKey}`] = {
+              tutar: o.kalanNumber, tarih: bugun, yontem: 'diger',
+              aciklama: 'Listedeki tüm bekleyen ödemeler tek işlemle kapatıldı',
+              createdAt: now, createdBy: kullanici?.uid || kullanici?.id || '',
+            };
+            updates[`${o.id}/tahsilatToplam`] = yeniToplam;
+            updates[`${o.id}/tahsilatDurumu`] = 'tamamlandi';
+            updates[`${o.id}/durum`] = 'odendi';
+            updates[`${o.id}/status`] = 'odendi';
+            updates[`${o.id}/odemeTarihi`] = bugun;
+            updates[`${o.id}/updatedAt`] = now;
+          });
+          await update(ref(database, 'odemeler'), updates);
+          message.success(`${hedefler.length} ödeme kaydı ödendi olarak işaretlendi.`);
+          denetimKaydiYaz({ kresId, kullanici, islem: 'guncelle', modul: 'Ödemeler', hedef: `${hedefler.length} ödeme`, detay: `Listedeki bekleyenler toplu kapatıldı · ${formatMoneyZero(toplam)}` });
+          secimiKapat();
+        } catch {
+          message.error(t('payments.statusError'));
+        } finally {
+          setBulkBusy(false);
+        }
+      },
+    });
+  }
+
   function seciliOdendiOnayla() {
     if (!seciliListe.length || bulkBusy) return;
     const toplam = seciliListe.reduce((total, o) => total + o.kalanNumber, 0);
@@ -689,6 +733,18 @@ export default function PaymentsPage() {
           <Col flex="auto" />
           <Col xs={24} sm={12} md={7}><Input allowClear prefix={<SearchOutlined style={{ color: '#9895A8' }} />} placeholder="Öğrenci ara..." value={searchText} onChange={(e) => setSearchText(e.target.value)} /></Col>
           <Col flex="none"><Button icon={<FilterOutlined />} onClick={() => { setFilter('tum'); setSearchText(''); }}>Filtreleri Sıfırla</Button></Col>
+          {filtered.some((o) => o.kalanNumber > 0) && !secimModu && (
+            <Col flex="none">
+              <Button
+                icon={<CheckCircleFilled />}
+                loading={bulkBusy}
+                onClick={listedekiBekleyenleriOdendiYap}
+                style={{ color: '#16834A', borderColor: '#B7E4C7', background: '#F0FBF4', borderRadius: 9, fontWeight: 600 }}
+              >
+                Listedekilerin Hepsini Ödendi Yap
+              </Button>
+            </Col>
+          )}
           <Col flex="none">
             <Button type={secimModu ? 'primary' : 'default'} onClick={() => (secimModu ? secimiKapat() : setSecimModu(true))}>{secimModu ? t('payments.cancelSelect') : t('payments.select')}</Button>
           </Col>
