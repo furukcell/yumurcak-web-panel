@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Typography, List, Button, Drawer, Form, Input, Switch, Tag, message, Empty, Space, Card, Segmented, Statistic, Popconfirm } from 'antd';
-import { PlusOutlined, EditOutlined, DeleteOutlined, NotificationOutlined, TeamOutlined, ReadOutlined, UserOutlined, ExclamationCircleOutlined, BellOutlined, SendOutlined } from '@ant-design/icons';
+import { Typography, List, Button, Drawer, Form, Input, Switch, Tag, message, Empty, Space, Card, Segmented, Statistic, Popconfirm, Modal, Table, Progress } from 'antd';
+import { PlusOutlined, EditOutlined, DeleteOutlined, NotificationOutlined, TeamOutlined, ReadOutlined, UserOutlined, ExclamationCircleOutlined, BellOutlined, SendOutlined, EyeOutlined } from '@ant-design/icons';
 import { ref, onValue, get, set, push, remove, query, orderByChild, equalTo } from 'firebase/database';
-import { database } from '../config/firebase';
+import { database, functions } from '../config/firebase';
+import { httpsCallable } from 'firebase/functions';
 import { useAuth } from '../context/AuthContext';
 import { THEME } from '../theme';
 import { createRoleNotification, createUserNotification } from '../utils/notificationCenter';
@@ -30,6 +31,10 @@ export default function AnnouncementsPage() {
   const [targetRole, setTargetRole] = useState('all');
   const [selectedClassId, setSelectedClassId] = useState('');
   const [listFilter, setListFilter] = useState('all');
+  const [readStatsOpen, setReadStatsOpen] = useState(false);
+  const [readStatsLoading, setReadStatsLoading] = useState(false);
+  const [readStats, setReadStats] = useState(null);
+  const [readStatsFilter, setReadStatsFilter] = useState('all');
   const [form] = Form.useForm();
   const TARGET_OPTIONS = getTargetOptions(t);
 
@@ -123,6 +128,37 @@ export default function AnnouncementsPage() {
     }
   };
 
+  const openReadStats = async (item) => {
+    setReadStatsOpen(true);
+    setReadStatsLoading(true);
+    setReadStats(null);
+    setReadStatsFilter('all');
+    try {
+      const callable = httpsCallable(functions, 'getAnnouncementReadStats');
+      const response = await callable({ announcementId: item.id });
+      setReadStats({ ...response.data, title: item.title || item.baslik || 'Duyuru' });
+    } catch (error) {
+      console.error('Duyuru görüntülenme istatistikleri alınamadı:', error);
+      message.error(error?.message || 'Duyuru istatistikleri alınamadı.');
+      setReadStatsOpen(false);
+    } finally {
+      setReadStatsLoading(false);
+    }
+  };
+
+  const readRecipients = (readStats?.recipients || []).filter((person) => {
+    if (readStatsFilter === 'read') return person.goruldu;
+    if (readStatsFilter === 'unread') return !person.goruldu;
+    return true;
+  });
+
+  const readColumns = [
+    { title: 'Kullanıcı', dataIndex: 'adSoyad', key: 'adSoyad', render: (value, person) => <div><Text strong>{value}</Text>{person.sinif ? <div><Text type="secondary" style={{fontSize:11}}>{person.sinif}</Text></div> : null}</div> },
+    { title: 'Rol', dataIndex: 'rol', key: 'rol', width: 110, render: (value) => <Tag color={value === 'veli' ? 'green' : 'blue'}>{value === 'veli' ? 'Veli' : 'Öğretmen'}</Tag> },
+    { title: 'Durum', dataIndex: 'goruldu', key: 'goruldu', width: 145, render: (value) => value ? <Tag color="success">Görüntüledi</Tag> : <Tag color="default">Görüntülemedi</Tag> },
+    { title: 'Görüntüleme zamanı', dataIndex: 'gorulduAt', key: 'gorulduAt', width: 180, render: (value) => value ? new Date(value).toLocaleString('tr-TR') : <Text type="secondary">Henüz yok</Text> },
+  ];
+
   const classNameFor = (id) => classes.find((c) => c.id === id)?.ad || 'Sınıf';
   const targetLabel = (item) => item.targetRole === 'sinif' ? `Sınıf Velileri · ${classNameFor(item.sinifId)}` : TARGET_OPTIONS.find((o) => o.key === item.targetRole)?.label || 'Tüm Kurum';
   const filtered = listFilter === 'urgent' ? announcements.filter(a => a.priority === 'urgent') : listFilter === 'all' ? announcements : announcements.filter(a => a.targetRole === listFilter);
@@ -154,6 +190,7 @@ export default function AnnouncementsPage() {
                   <Space wrap size={[8,8]}><Tag icon={item.targetRole==='sinif'?<TeamOutlined />:item.targetRole==='veli'?<UserOutlined />:item.targetRole==='ogretmen'?<ReadOutlined />:<NotificationOutlined />} color={item.targetRole==='sinif'?'blue':item.targetRole==='veli'?'green':item.targetRole==='ogretmen'?'orange':'purple'}>{targetLabel(item)}</Tag><Text type="secondary" style={{fontSize:12}}>{item.senderName||''}{item.senderName?' · ':''}{item.createdAt?new Date(item.createdAt).toLocaleDateString('tr-TR'):''}</Text></Space>
                 </div>
                 <Space>
+                  <Button type="default" icon={<EyeOutlined />} onClick={(event) => { event.stopPropagation(); openReadStats(item); }}>Görüntülenme</Button>
                   <Button type="default" shape="circle" icon={<EditOutlined />} aria-label="Duyuruyu düzenle" onClick={(event) => { event.stopPropagation(); openEdit(item); }} />
                   <Popconfirm
                     title="Duyuruyu sil"
@@ -172,6 +209,32 @@ export default function AnnouncementsPage() {
           </List.Item>
         )}/>
       </Card>
+      <Modal
+        title={<Space><EyeOutlined style={{color:THEME.primary}} />Duyuru Görüntülenme Raporu</Space>}
+        open={readStatsOpen}
+        onCancel={() => setReadStatsOpen(false)}
+        footer={<Button onClick={() => setReadStatsOpen(false)}>Kapat</Button>}
+        width={900}
+        destroyOnClose
+      >
+        {readStatsLoading ? <div style={{padding:36,textAlign:'center'}}>İstatistikler yükleniyor...</div> : readStats ? <>
+          <Title level={5} style={{marginTop:0}}>{readStats.title}</Title>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:12,marginBottom:18}}>
+            <Card size="small"><Statistic title="Hedeflenen kullanıcı" value={readStats.hedeflenen} /></Card>
+            <Card size="small"><Statistic title="Görüntüleyen" value={readStats.goruntulenen} valueStyle={{color:'#16a34a'}} /></Card>
+            <Card size="small"><Statistic title="Görüntülemeyen" value={readStats.goruntulenmeyen} valueStyle={{color:'#d97706'}} /></Card>
+          </div>
+          <div style={{marginBottom:18}}>
+            <div style={{display:'flex',justifyContent:'space-between',marginBottom:6}}><Text strong>Görüntülenme oranı</Text><Text strong>{readStats.hedeflenen ? Math.round(readStats.goruntulenen / readStats.hedeflenen * 100) : 0}%</Text></div>
+            <Progress percent={readStats.hedeflenen ? Math.round(readStats.goruntulenen / readStats.hedeflenen * 100) : 0} showInfo={false} strokeColor="#16a34a" />
+          </div>
+          <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,flexWrap:'wrap',marginBottom:12}}>
+            <Text type="secondary">Kullanıcı bazında ilk görüntülenme bilgisi</Text>
+            <Segmented value={readStatsFilter} onChange={setReadStatsFilter} options={[{label:'Tümü',value:'all'},{label:'Görüntüleyen',value:'read'},{label:'Görüntülemeyen',value:'unread'}]} />
+          </div>
+          <Table rowKey="userId" size="small" columns={readColumns} dataSource={readRecipients} pagination={{pageSize:8,showSizeChanger:false}} locale={{emptyText:'Bu filtrede kullanıcı bulunamadı'}} scroll={{x:650}} />
+        </> : null}
+      </Modal>
       <Drawer title={<Space><NotificationOutlined style={{color:THEME.primary}} />{editingId?'Duyuruyu Düzenle':'Yeni Duyuru'}</Space>} open={drawerOpen} onClose={()=>setDrawerOpen(false)} width={480} extra={<Button type="primary" icon={<SendOutlined />} loading={saving} onClick={handleSave}>{editingId?'Güncelle':'Gönder'}</Button>}>
         <Form form={form} layout="vertical">
           <Form.Item name="title" label="Başlık" rules={[{required:true,message:'Duyuru başlığı gerekli'}]}><Input size="large" placeholder="Duyuru başlığı" /></Form.Item>
