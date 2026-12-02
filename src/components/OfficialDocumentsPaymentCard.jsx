@@ -10,6 +10,15 @@ const PATH = 'platformAyarlar/resmiBelgelerOdeme';
 const FILE_PATH = 'resmiBelgelerOdeme/current.pdf';
 const MAX_BYTES = 10 * 1024 * 1024;
 
+const normalizeIban = (value) => String(value || '').replace(/\\s+/g, '').toUpperCase();
+const isValidTurkishIban = (value) => {
+  const iban = normalizeIban(value);
+  if (!/^TR\\d{24}$/.test(iban)) return false;
+  const rearranged = iban.slice(4) + iban.slice(0, 4);
+  const numeric = [...rearranged].map(char => /[A-Z]/.test(char) ? String(char.charCodeAt(0) - 55) : char).join('');
+  return BigInt(numeric) % 97n === 1n;
+};
+
 export default function OfficialDocumentsPaymentCard({ editable = false }) {
   const [data, setData] = useState({});
   const [busy, setBusy] = useState(false);
@@ -26,8 +35,13 @@ export default function OfficialDocumentsPaymentCard({ editable = false }) {
   const saveBank = async () => {
     try {
       const values = await bankForm.validateFields(['hesapSahibi', 'iban']);
+      const normalizedValues = { ...values, iban: normalizeIban(values.iban) };
+      if (!isValidTurkishIban(normalizedValues.iban)) {
+        bankForm.setFields([{ name: 'iban', errors: ['Geçerli bir TR IBAN gir.'] }]);
+        return;
+      }
       setBusy(true);
-      await set(dbRef(database, PATH), { ...data, ...values, updatedAt: Date.now() });
+      await set(dbRef(database, PATH), { ...data, ...normalizedValues, updatedAt: Date.now() });
       message.success('Banka hesap bilgileri kaydedildi.');
     } catch (error) {
       if (!error?.errorFields) message.error(error?.message || 'Bilgiler kaydedilemedi.');
