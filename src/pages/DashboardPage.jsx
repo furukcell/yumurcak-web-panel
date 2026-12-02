@@ -30,12 +30,28 @@ function formatMoney(value, locale = 'tr-TR') {
   const number = toNumber(value);
   return number > 0 ? `${number.toLocaleString(locale)} ₺` : '-';
 }
+function daysUntilDue(value) {
+  if (!value) return null;
+  const raw = String(value).trim();
+  let due;
+  if (/^\\d{4}-\\d{2}-\\d{2}$/.test(raw)) {
+    const [year, month, day] = raw.split('-').map(Number);
+    due = new Date(year, month - 1, day);
+  } else {
+    const parsed = new Date(raw);
+    if (Number.isNaN(parsed.getTime())) return null;
+    due = new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((due - today) / 86400000);
+}
 function normalizeDurum(item = {}) {
   const v = String(item.durum || item.status || '').toLowerCase().trim();
   if (['odendi', 'ödendi', 'paid', 'tamamlandi', 'tamamlandı'].includes(v)) return 'odendi';
   if (['gecikti', 'geçti', 'late', 'overdue'].includes(v)) return 'gecikti';
-  const due = item.sonOdemeTarihi || item.dueDate;
-  if (due && Date.parse(due) < Date.now()) return 'gecikti';
+  const left = daysUntilDue(item.sonOdemeTarihi || item.dueDate);
+  if (left !== null && left < 0) return 'gecikti';
   return 'bekliyor';
 }
 function getChildName(cocuk = {}, odeme = {}, t) {
@@ -252,9 +268,8 @@ export default function DashboardPage() {
     return () => { duyuruUnsub(); etkinlikUnsub(); cocukIndexUnsub(); };
   }, [kresId]);
 
-  // Bekleyen Ödemeler: PaymentsPage'deki aynı mantık — odemeler + cocuklar
-  // join edilip durum='odendi' olmayanlar (bekliyor/gecikti) en eskiden
-  // yeniye sıralanıp ilk 3'ü gösterilir.
+  // Ana sayfada yalnızca geciken ve önümüzdeki 7 gün içinde vadesi gelen
+  // ödemeler gösterilir. Daha ileri tarihli taksitler Ödemeler sayfasında kalır.
   useEffect(() => {
     if (!kresId) return;
     let odemelerData = {};
@@ -269,16 +284,27 @@ export default function DashboardPage() {
         .filter((o) => !o.kresId || o.kresId === kresId || o.kurumId === kresId)
         .map((o) => {
           const cocuk = safeObject(childrenData[o.cocukId] || childrenData[o.childId]);
+          const dueDate = o.sonOdemeTarihi || o.dueDate || '';
+          const monthKey = getMonthKey(o);
+          const monthLabel = o.donem || (monthKey
+            ? new Date(monthKey + '-01T12:00:00').toLocaleDateString(i18n.language || 'tr-TR', { month: 'long', year: 'numeric' })
+            : '');
           return {
             id: o.id,
             durum: normalizeDurum(o),
+            gunKaldi: daysUntilDue(dueDate),
             cocukAd: getChildName(cocuk, o, t),
+            donem: monthLabel,
             tutar: formatMoney(o.tutar || o.amount, i18n.language),
-            monthKey: getMonthKey(o),
+            monthKey,
           };
         })
-        .filter((o) => o.durum !== 'odendi')
-        .sort((a, b) => (a.monthKey || '9999').localeCompare(b.monthKey || '9999'));
+        .filter((o) => o.durum === 'gecikti' || (o.gunKaldi !== null && o.gunKaldi >= 0 && o.gunKaldi <= 7))
+        .sort((a, b) => {
+          if (a.durum !== b.durum) return a.durum === 'gecikti' ? -1 : 1;
+          if (a.gunKaldi !== b.gunKaldi) return (a.gunKaldi ?? -1) - (b.gunKaldi ?? -1);
+          return (a.monthKey || '').localeCompare(b.monthKey || '');
+        });
       setBekleyenOdemeler(liste.slice(0, 3));
 
       // Aylık gelir trendi: son 6 ay, sadece durum='odendi' olan ödemelerin
@@ -424,8 +450,8 @@ export default function DashboardPage() {
             {bekleyenOdemeler.map((o) => (
               <div className="dashboard-pay-line" key={o.id}>
                 <span className={`dashboard-pay-dot ${o.durum === 'gecikti' ? 'is-late' : ''}`} />
-                <span className="dashboard-pay-name">{o.cocukAd}</span>
-                <span>{o.tutar} · {o.durum === 'gecikti' ? t('dashboard.late') : t('dashboard.pending')}</span>
+                <span className="dashboard-pay-name">{o.cocukAd}{o.donem ? <small style={{ display: 'block', color: '#9293A5', fontSize: 10 }}>{o.donem}</small> : null}</span>
+                <span>{o.tutar} · {o.durum === 'gecikti' ? t('dashboard.late') : o.gunKaldi === 0 ? 'Bugün' : o.gunKaldi + ' gün içinde'}</span>
               </div>
             ))}
             <ListRow icon={<BarChartOutlined />} tone="blue" title={t('navigation.statistics')}
