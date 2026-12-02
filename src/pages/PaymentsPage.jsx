@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Typography, List, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Row, Col, Card, Modal, Progress, Checkbox, Segmented } from 'antd';
+import { Typography, List, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Row, Col, Card, Modal, Progress, Checkbox, Segmented, DatePicker } from 'antd';
+import dayjs from 'dayjs';
 import { PlusOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
 import { ref, onValue, set, push, update, remove, query, orderByChild, equalTo } from 'firebase/database';
 import { database } from '../config/firebase';
@@ -122,7 +123,9 @@ export default function PaymentsPage() {
   const [selectedDurum, setSelectedDurum] = useState('bekliyor');
   const [createdAt, setCreatedAt] = useState(Date.now());
   const [planModu, setPlanModu] = useState(false);
-  const [taksitSayisi, setTaksitSayisi] = useState('12');
+  const [planTanimTuru, setPlanTanimTuru] = useState('sure');
+  const [planSuresiAy, setPlanSuresiAy] = useState('12');
+  const [planBitisTarihi, setPlanBitisTarihi] = useState(null);
   const [sonGun, setSonGun] = useState('10');
   const [seciliAy, setSeciliAy] = useState(currentMonthKey());
   const [secimModu, setSecimModu] = useState(false);
@@ -446,7 +449,9 @@ export default function PaymentsPage() {
     setSelectedDurum('bekliyor');
     setCreatedAt(Date.now());
     setPlanModu(false);
-    setTaksitSayisi('12');
+    setPlanTanimTuru('sure');
+    setPlanSuresiAy('12');
+    setPlanBitisTarihi(dayjs().add(11, 'month').date(1));
     setSonGun('10');
     form.setFieldsValue({ baslik: 'Aylık Kreş Ücreti', tutar: getConfiguredFee(children[0]?.id) || undefined, sonOdemeTarihi: dueDateForMonth(new Date().getFullYear(), new Date().getMonth() + 1) });
     setDrawerOpen(true);
@@ -465,19 +470,18 @@ export default function PaymentsPage() {
   };
 
   const planAktif = planModu && !editingId;
-  const planAdetNum = Math.floor(Number(taksitSayisi));
   const planTutarNum = toNumber(Form.useWatch('tutar', form));
-  const planOzet = planAktif && planAdetNum >= 1 && planAdetNum <= 12 && planTutarNum > 0
-    ? (() => {
-        const son = addMonths(selectedMonth, selectedYear, planAdetNum - 1);
-        return t('payments.planSummary', {
-          count: planAdetNum,
-          amount: formatMoneyZero(planTutarNum),
-          total: formatMoneyZero(planTutarNum * planAdetNum),
-          first: monthLabel(selectedMonth, selectedYear),
-          last: monthLabel(son.ay, son.yil),
-        });
-      })()
+  const planBaslangic = new Date(Number(selectedYear), clampMonth(selectedMonth) - 1, 1);
+  const planBitisAyFarki = planBitisTarihi
+    ? ((dayjs(planBitisTarihi).year() - selectedYear) * 12) + (dayjs(planBitisTarihi).month() + 1 - clampMonth(selectedMonth))
+    : -1;
+  const planAdetNum = planTanimTuru === 'sure'
+    ? Math.floor(Number(planSuresiAy))
+    : planBitisAyFarki + 1;
+  const planGecerli = Number.isInteger(planAdetNum) && planAdetNum >= 1 && planAdetNum <= 60;
+  const planSonAy = planGecerli ? addMonths(selectedMonth, selectedYear, planAdetNum - 1) : null;
+  const planOzet = planAktif && planGecerli && planTutarNum > 0 && (planTanimTuru === 'sure' || (planBitisTarihi && planBitisAyFarki >= 0))
+    ? `${planAdetNum} aylık plan · ${monthLabel(selectedMonth, selectedYear)} – ${monthLabel(planSonAy.ay, planSonAy.yil)} · Aylık ${formatMoneyZero(planTutarNum)} · Toplam ${formatMoneyZero(planTutarNum * planAdetNum)}`
     : '';
 
   const handleSave = async () => {
@@ -496,8 +500,9 @@ export default function PaymentsPage() {
 
       // ---- Ödeme planı (taksit): tek seferde N aylık kayıt oluşturur ----
       if (!editingId && planModu) {
-        const adet = Math.floor(Number(taksitSayisi));
-        if (!Number.isFinite(adet) || adet < 1 || adet > 12) { message.error(t('payments.planInvalidCount')); return; }
+        const adet = planAdetNum;
+        if (!planGecerli) { message.error('Plan süresi 1 ile 60 ay arasında olmalı.'); return; }
+        if (planTanimTuru === 'bitis' && (!planBitisTarihi || planBitisAyFarki < 0)) { message.error('Plan bitiş tarihi başlangıç ayından önce olamaz.'); return; }
         const gun = Math.floor(Number(sonGun));
         if (!Number.isFinite(gun) || gun < 1 || gun > 28) { message.error(t('payments.planInvalidDay')); return; }
 
@@ -517,7 +522,9 @@ export default function PaymentsPage() {
             ay: m.ay, yil: m.yil, donem: monthLabel(m.ay, m.yil), tarih: `${m.yil}-${pad2(m.ay)}`,
             tutar: finalTutar, amount: finalTutar, durum: 'bekliyor', status: 'bekliyor',
             sonOdemeTarihi: dueDateWithDay(m.yil, m.ay, gun), odemeTarihi: null,
-            planId, taksitNo: i + 1, taksitSayisi: adet,
+            planId, taksitNo: i + 1, taksitSayisi: adet, planSuresiAy: adet,
+            planBaslangic: `${selectedYear}-${pad2(selectedMonth)}`,
+            planBitisTarihi: planTanimTuru === 'bitis' ? dayjs(planBitisTarihi).format('YYYY-MM-DD') : `${planSonAy.yil}-${pad2(planSonAy.ay)}`,
             createdAt: now, updatedAt: now,
           };
         }
@@ -526,11 +533,11 @@ export default function PaymentsPage() {
 
         // 12 ayrı bildirim yerine tek bildirim
         if (finalVeliIds.length > 0) {
-          await createUserNotification({ kresId, userIds: finalVeliIds, baslik: '💳 Ödeme planı oluşturuldu', mesaj: `${getChildName(cocuk)} için ${adet} aylık, aylık ${formatMoney(finalTutar)} tutarında ödeme planı oluşturuldu.`, tip: 'odeme', routeName: 'ParentPayments', createdBy: kullanici?.uid || kullanici?.id || '' });
+          await createUserNotification({ kresId, userIds: finalVeliIds, baslik: '💳 Ödeme planı oluşturuldu', mesaj: `${getChildName(cocuk)} için ${adet} aylık (${monthLabel(selectedMonth, selectedYear)} – ${monthLabel(planSonAy.ay, planSonAy.yil)}), aylık ${formatMoney(finalTutar)} tutarında ödeme planı oluşturuldu.`, tip: 'odeme', routeName: 'ParentPayments', createdBy: kullanici?.uid || kullanici?.id || '' });
         }
         message.success(t('payments.planCreated', { count: adet }));
         setDrawerOpen(false);
-        const son = addMonths(selectedMonth, selectedYear, adet - 1);
+        const son = planSonAy;
         denetimKaydiYaz({
           kresId,
           kullanici,
@@ -770,14 +777,50 @@ export default function PaymentsPage() {
           </Form.Item>
 
           {planAktif && (
-            <>
-              <Form.Item label={t('payments.planCount')}>
-                <Input value={taksitSayisi} onChange={(e) => setTaksitSayisi(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" maxLength={2} placeholder="12" />
+            <Card size="small" style={{ marginBottom: 16, borderColor: THEME.border, background: '#FAF8FF' }}>
+              <Text strong style={{ display: 'block', marginBottom: 10 }}>Ödeme planı süresi</Text>
+              <Segmented
+                block
+                value={planTanimTuru}
+                onChange={setPlanTanimTuru}
+                options={[{ label: 'Ay sayısı belirle', value: 'sure' }, { label: 'Bitiş tarihi seç', value: 'bitis' }]}
+              />
+              {planTanimTuru === 'sure' ? (
+                <div style={{ marginTop: 14 }}>
+                  <Text type="secondary" style={{ display: 'block', marginBottom: 7 }}>Kaç aylık plan oluşturulsun?</Text>
+                  <Space wrap>
+                    {[3, 6, 9, 12, 18, 24].map((n) => (
+                      <Tag.CheckableTag key={n} checked={Number(planSuresiAy) === n} onChange={() => setPlanSuresiAy(String(n))}>{n} ay</Tag.CheckableTag>
+                    ))}
+                  </Space>
+                  <Input
+                    style={{ marginTop: 10 }}
+                    value={planSuresiAy}
+                    onChange={(e) => setPlanSuresiAy(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))}
+                    inputMode="numeric"
+                    placeholder="Örn. 12"
+                    addonAfter="ay"
+                  />
+                </div>
+              ) : (
+                <div style={{ marginTop: 14 }}>
+                  <Text type="secondary" style={{ display: 'block', marginBottom: 7 }}>Planın biteceği tarihi seçin</Text>
+                  <DatePicker
+                    style={{ width: '100%' }}
+                    value={planBitisTarihi}
+                    onChange={setPlanBitisTarihi}
+                    format="DD.MM.YYYY"
+                    placeholder="Takvimden bitiş tarihi seçin"
+                    disabledDate={(date) => date && date.startOf('month').isBefore(dayjs(planBaslangic))}
+                  />
+                  <Text type="secondary" style={{ display: 'block', marginTop: 6, fontSize: 12 }}>Seçilen tarihin bulunduğu ay son plan ayı olur. Başlangıç ayından itibaren her ay için bir ödeme kaydı açılır.</Text>
+                </div>
+              )}
+              <Form.Item label="Her ayın son ödeme günü" style={{ marginTop: 14, marginBottom: 8 }} extra="Ödeme kayıtları bu gün için her ay otomatik oluşturulur.">
+                <Input value={sonGun} onChange={(e) => setSonGun(e.target.value.replace(/[^0-9]/g, '').slice(0, 2))} inputMode="numeric" maxLength={2} placeholder="10" addonAfter="gün" />
               </Form.Item>
-              <Form.Item label={t('payments.planDay')} extra={planOzet || undefined}>
-                <Input value={sonGun} onChange={(e) => setSonGun(e.target.value.replace(/[^0-9]/g, ''))} inputMode="numeric" maxLength={2} placeholder="10" />
-              </Form.Item>
-            </>
+              {planOzet && <div style={{ background: '#F0EBFF', borderRadius: 9, padding: 10, color: THEME.primaryDark, fontSize: 12, fontWeight: 600 }}>{planOzet}</div>}
+            </Card>
           )}
 
           {!planAktif && (
