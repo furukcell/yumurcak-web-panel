@@ -13,17 +13,19 @@ const MAX_BYTES = 10 * 1024 * 1024;
 export default function OfficialDocumentsPaymentCard({ editable = false }) {
   const [data, setData] = useState({});
   const [busy, setBusy] = useState(false);
-  const [form] = Form.useForm();
+  const [documentForm] = Form.useForm();
+  const [bankForm] = Form.useForm();
 
   useEffect(() => onValue(dbRef(database, PATH), snap => {
     const value = snap.val() || {};
     setData(value);
-    form.setFieldsValue({ hesapSahibi: value.hesapSahibi || '', iban: value.iban || '', belgeTuru: value.belgeTuru || 'vergi_muafiyet', belgeAdi: value.belgeAdi || '' });
+    bankForm.setFieldsValue({ hesapSahibi: value.hesapSahibi || '', iban: value.iban || '' });
+    documentForm.setFieldsValue({ belgeTuru: value.belgeTuru || 'vergi_muafiyet', belgeAdi: value.belgeAdi || '' });
   }, () => message.error('Resmî belge ve ödeme bilgileri yüklenemedi.')), [form]);
 
   const saveBank = async () => {
     try {
-      const values = await form.validateFields(['hesapSahibi', 'iban']);
+      const values = await bankForm.validateFields(['hesapSahibi', 'iban']);
       setBusy(true);
       await set(dbRef(database, PATH), { ...data, ...values, updatedAt: Date.now() });
       message.success('Banka hesap bilgileri kaydedildi.');
@@ -42,14 +44,14 @@ export default function OfficialDocumentsPaymentCard({ editable = false }) {
       return Upload.LIST_IGNORE;
     }
     try {
-      const values = await form.validateFields(['belgeTuru', 'belgeAdi']);
+      const values = await documentForm.validateFields(['belgeTuru', 'belgeAdi']);
       setBusy(true);
       const target = storageRef(storage, FILE_PATH);
       await uploadBytes(target, file, { contentType: 'application/pdf', cacheControl: 'private, max-age=0, no-cache' });
       const url = await getDownloadURL(target);
       await set(dbRef(database, PATH), {
         ...data, ...values,
-        belge: { url, path: FILE_PATH, dosyaAdi: file.name, boyut: file.size, yuklenmeTarihi: Date.now() },
+        belge: { url, path: FILE_PATH, dosyaAdi: file.name, boyut: file.size, belgeTuru: values.belgeTuru, belgeAdi: values.belgeAdi || '', yuklenmeTarihi: Date.now() },
         updatedAt: Date.now(),
       });
       message.success('Resmî belge yüklendi.');
@@ -79,7 +81,7 @@ export default function OfficialDocumentsPaymentCard({ editable = false }) {
     <div style={{ marginBottom: 22 }}>
       <Text strong style={{ display: 'block', marginBottom: 10 }}>Vergi ve Resmî Belgeler</Text>
       {editable ? <>
-        <Form form={form} layout="vertical">
+        <Form form={documentForm} layout="vertical">
           <Form.Item name="belgeTuru" label="Belge türü" rules={[{ required: true }]}>
             <Select options={[{ value: 'vergi_muafiyet', label: 'Vergi Muafiyet Belgesi' }, { value: 'vergi_levhasi', label: 'Vergi Levhası' }, { value: 'diger', label: 'Diğer Resmî Belge' }]} />
           </Form.Item>
@@ -101,7 +103,7 @@ export default function OfficialDocumentsPaymentCard({ editable = false }) {
     </div>
     <div style={{ borderTop: '1px solid #f0f0f0', paddingTop: 18 }}>
       <Text strong style={{ display: 'block', marginBottom: 10 }}>Banka Hesap Bilgileri</Text>
-      {editable ? <Form form={form} layout="vertical">
+      {editable ? <Form form={bankForm} layout="vertical">
         <Form.Item name="hesapSahibi" label="Hesap sahibi adı soyadı" rules={[{ required: true, whitespace: true, message: 'Hesap sahibi bilgisini gir.' }]}>
           <Input maxLength={120} placeholder="Ad Soyad / Şirket Ünvanı" />
         </Form.Item>
