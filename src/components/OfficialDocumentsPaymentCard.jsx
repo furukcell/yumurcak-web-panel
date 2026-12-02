@@ -10,10 +10,10 @@ const PATH = 'platformAyarlar/resmiBelgelerOdeme';
 const FILE_PATH = 'resmiBelgelerOdeme/current.pdf';
 const MAX_BYTES = 10 * 1024 * 1024;
 
-const normalizeIban = (value) => String(value || '').replace(/\\s+/g, '').toUpperCase();
+const normalizeIban = (value) => String(value || '').replace(/\s+/g, '').toUpperCase();
 const isValidTurkishIban = (value) => {
   const iban = normalizeIban(value);
-  if (!/^TR\\d{24}$/.test(iban)) return false;
+  if (!/^TR\d{24}$/.test(iban)) return false;
   const rearranged = iban.slice(4) + iban.slice(0, 4);
   const numeric = [...rearranged].map(char => /[A-Z]/.test(char) ? String(char.charCodeAt(0) - 55) : char).join('');
   return BigInt(numeric) % 97n === 1n;
@@ -121,7 +121,7 @@ export default function OfficialDocumentsPaymentCard({ editable = false }) {
         <Form.Item name="hesapSahibi" label="Hesap sahibi adı soyadı" rules={[{ required: true, whitespace: true, message: 'Hesap sahibi bilgisini gir.' }]}>
           <Input maxLength={120} placeholder="Ad Soyad / Şirket Ünvanı" />
         </Form.Item>
-        <Form.Item name="iban" label="IBAN" rules={[{ required: true, whitespace: true, message: 'IBAN bilgisini gir.' }, { pattern: /^TR(?:\\s*\\d){24}$/, message: 'Geçerli bir TR IBAN gir.' }]}>
+        <Form.Item name="iban" label="IBAN" rules={[{ required: true, whitespace: true, message: 'IBAN bilgisini gir.' }, { pattern: /^TR(?:\s*\d){24}$/, message: 'Geçerli bir TR IBAN gir.' }]}>
           <Input maxLength={34} placeholder="TR00 0000 0000 0000 0000 0000 00" />
         </Form.Item>
         <Button type="primary" onClick={saveBank} loading={busy}>Banka Bilgilerini Kaydet</Button>
