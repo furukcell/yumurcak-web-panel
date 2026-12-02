@@ -30,7 +30,7 @@ export default function OfficialDocumentsPaymentCard({ editable = false }) {
     setData(value);
     bankForm.setFieldsValue({ hesapSahibi: value.hesapSahibi || '', iban: value.iban || '' });
     documentForm.setFieldsValue({ belgeTuru: value.belgeTuru || 'vergi_muafiyet', belgeAdi: value.belgeAdi || '' });
-  }, () => message.error('Resmî belge ve ödeme bilgileri yüklenemedi.')), [form]);
+  }, () => message.error('Resmî belge ve ödeme bilgileri yüklenemedi.')), [bankForm, documentForm]);
 
   const saveBank = async () => {
     try {
