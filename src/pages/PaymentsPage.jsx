@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Typography, List, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Row, Col, Card, Modal, Progress, Checkbox, Segmented, DatePicker } from 'antd';
+import { Typography, List, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Row, Col, Card, Modal, Progress, Checkbox, Segmented, DatePicker, Table, Tooltip } from 'antd';
 import dayjs from 'dayjs';
-import { PlusOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
+import { PlusOutlined, LeftOutlined, RightOutlined, WalletOutlined, CalendarOutlined, HourglassOutlined, WarningOutlined, ClockCircleOutlined, DatabaseOutlined, AimOutlined, SearchOutlined, FilterOutlined, EyeOutlined, EditOutlined, DeleteOutlined, CheckCircleFilled } from '@ant-design/icons';
 import { ref, onValue, set, push, update, remove, query, orderByChild, equalTo } from 'firebase/database';
 import { database } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
@@ -114,6 +114,7 @@ export default function PaymentsPage() {
   const [tahsilatForm] = Form.useForm();
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('tum');
+  const [searchText, setSearchText] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -221,11 +222,16 @@ export default function PaymentsPage() {
   }, [odemeler, seciliAy]);
 
   const filtered = useMemo(() => {
-    if (filter === 'gecikti') return stats.geciken;
-    if (filter === 'yaklasan') return stats.yaklasan;
-    if (filter === 'tum') return stats.ayKaydi;
-    return stats.ayKaydi.filter((o) => o.durum === filter);
-  }, [filter, stats]);
+    let rows;
+    if (filter === 'gecikti') rows = stats.geciken;
+    else if (filter === 'yaklasan') rows = stats.yaklasan;
+    else if (filter === 'tum') rows = stats.ayKaydi;
+    else if (filter === 'kismi') rows = stats.ayKaydi.filter((o) => o.tahsilatNumber > 0 && o.kalanNumber > 0);
+    else if (filter === 'bekliyor') rows = stats.ayKaydi.filter((o) => o.durum === 'bekliyor' && o.tahsilatNumber <= 0);
+    else rows = stats.ayKaydi.filter((o) => o.durum === filter);
+    const q = searchText.trim().toLocaleLowerCase('tr');
+    return q ? rows.filter((o) => `${o.cocukAd} ${o.baslik || ''} ${o.donem || ''}`.toLocaleLowerCase('tr').includes(q)) : rows;
+  }, [filter, stats, searchText]);
 
   const seciliListe = useMemo(() => odemeler.filter((o) => secili[o.id] && o.kalanNumber > 0), [odemeler, secili]);
 
@@ -595,140 +601,166 @@ export default function PaymentsPage() {
 
   const ayBasligi = seciliAy === 'all' ? t('payments.allMonths') : monthTitle(seciliAy);
   const modalPlan = planModalId ? planMap[planModalId] : null;
-  const FILTER_LABELS = {
-    tum: t('payments.all'),
-    bekliyor: t('payments.pending'),
-    gecikti: t('payments.overdueStatus'),
-    yaklasan: `🔔 ${t('payments.upcoming')}`,
-    odendi: t('payments.paidStatus'),
-  };
-  const statCard = (title, value, sub, color) => (
-    <Card size="small" style={cardStyle(color)}>
-      <Text type="secondary" style={{ fontSize: 12 }}>{title}</Text>
-      <div><Text strong style={{ color, fontSize: 18 }}>{value}</Text></div>
-      <Text type="secondary" style={{ fontSize: 11 }}>{sub}</Text>
+  const kismiAdet = stats.ayKaydi.filter((o) => o.tahsilatNumber > 0 && o.kalanNumber > 0).length;
+  const statCard = (title, value, sub, color, Icon, tint) => (
+    <Card size="small" bordered={false} style={{ height: '100%', borderRadius: 17, background: tint, boxShadow: '0 5px 18px rgba(31, 25, 65, 0.045)' }} bodyStyle={{ padding: '17px 16px' }}>
+      <Space align="center" size={10}>
+        <div style={{ width: 42, height: 42, borderRadius: 13, display: 'grid', placeItems: 'center', background: '#FFFFFFB8', color, fontSize: 20 }}>
+          <Icon />
+        </div>
+        <div style={{ minWidth: 0 }}>
+          <Text style={{ display: 'block', color: '#6F7185', fontSize: 12 }}>{title}</Text>
+          <Text strong style={{ display: 'block', color, fontSize: 21, lineHeight: 1.35 }}>{value}</Text>
+          <Text type="secondary" style={{ fontSize: 11 }}>{sub}</Text>
+        </div>
+      </Space>
     </Card>
   );
+  const durumGorunumu = (item) => {
+    if (item.kalanNumber <= 0) return <Tag color="success" icon={<CheckCircleFilled />}>Ödendi</Tag>;
+    if (item.tahsilatNumber > 0) return <Tag color="purple">Kısmi Ödeme</Tag>;
+    if (item.durum === 'gecikti') return <Tag color="error">Gecikti</Tag>;
+    if (item.kalanGun !== null && item.kalanGun >= 0 && item.kalanGun <= UPCOMING_DAYS) return <Tag color="processing">Yaklaşan</Tag>;
+    return <Tag color="warning">Bekliyor</Tag>;
+  };
+  const columns = [
+    {
+      title: 'Öğrenci', dataIndex: 'cocukAd', key: 'cocukAd', width: 210,
+      render: (name, item) => (
+        <Space size={10}>
+          <div style={{ width: 38, height: 38, flexShrink: 0, borderRadius: 50, display: 'grid', placeItems: 'center', background: '#EEE8FF', color: THEME.primary, fontWeight: 700 }}>
+            {(name || '?').split(' ').slice(0, 2).map((x) => x[0]).join('').toLocaleUpperCase('tr')}
+          </div>
+          <div>
+            <Text strong style={{ display: 'block' }}>{name}</Text>
+            <Text style={{ color: THEME.primary, fontSize: 12 }}>{item.baslik || item.aciklama || t('payments.monthlyFee')}</Text>
+          </div>
+        </Space>
+      ),
+    },
+    {
+      title: 'Açıklama / Plan', key: 'plan', width: 190,
+      render: (_, item) => {
+        const plan = item.planId ? planMap[item.planId] : null;
+        return <div>
+          {plan ? <Tag color="purple">Plan: {item.taksitNo || 1}/{item.taksitSayisi || plan.total}</Tag> : <Text type="secondary">{item.donem}</Text>}
+          {plan && <Text type="secondary" style={{ display: 'block', fontSize: 11 }}>Kalan: {plan.left} ay · {formatMoneyZero(plan.leftAmount)}</Text>}
+          {Object.keys(safeObject(item.tahsilatlar)).length > 0 && <Text type="secondary" style={{ display: 'block', fontSize: 11 }}>{Object.keys(safeObject(item.tahsilatlar)).length} tahsilat kaydı</Text>}
+        </div>;
+      },
+    },
+    { title: 'Toplam Tutar', dataIndex: 'tutarNumber', key: 'tutar', width: 125, render: (v) => <Text strong>{formatMoneyZero(v)}</Text> },
+    { title: 'Tahsil Edilen', dataIndex: 'tahsilatNumber', key: 'tahsilat', width: 125, render: (v) => <Text strong style={{ color: v > 0 ? THEME.green : THEME.muted }}>{formatMoneyZero(v)}</Text> },
+    { title: 'Kalan', dataIndex: 'kalanNumber', key: 'kalan', width: 115, render: (v) => <Text strong style={{ color: v > 0 ? THEME.orange : THEME.green }}>{formatMoneyZero(v)}</Text> },
+    { title: 'Durum', key: 'durum', width: 125, render: (_, item) => durumGorunumu(item) },
+    { title: 'Ödeme Tarihi', key: 'tarih', width: 125, render: (_, item) => <Text type="secondary" style={{ fontSize: 12 }}>{item.odemeTarihi || item.sonOdemeTarihi || '—'}</Text> },
+    {
+      title: 'İşlemler', key: 'actions', fixed: 'right', width: 154,
+      render: (_, item) => <Space size={4}>
+        <Tooltip title="Görüntüle"><Button size="small" shape="circle" icon={<EyeOutlined />} onClick={() => openEdit(item)} /></Tooltip>
+        {item.kalanNumber > 0 && <Tooltip title="Tahsilat ekle"><Button size="small" shape="circle" type="primary" style={{ background: THEME.primary }} icon={<PlusOutlined />} onClick={() => odendiYap(item)} /></Tooltip>}
+        <Tooltip title="Düzenle"><Button size="small" shape="circle" icon={<EditOutlined />} onClick={() => openEdit(item)} /></Tooltip>
+        <Tooltip title="Sil"><Button size="small" shape="circle" danger icon={<DeleteOutlined />} onClick={() => odemeSilOnayla(item)} /></Tooltip>
+      </Space>,
+    },
+  ];
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-        <div>
-          <Title level={3} style={{ margin: 0 }}>{t('payments.title')}</Title>
-          <Text type="secondary">{t('payments.subtitle')}</Text>
+    <div style={{ padding: '2px 0 24px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 16, flexWrap: 'wrap', marginBottom: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 13 }}>
+          <div style={{ width: 48, height: 48, borderRadius: 15, display: 'grid', placeItems: 'center', background: '#F0EAFE', color: THEME.primary, fontSize: 25 }}><WalletOutlined /></div>
+          <div>
+            <Title level={3} style={{ margin: 0 }}>{t('payments.title')}</Title>
+            <Text type="secondary">Aidat ve ücret kayıtlarını görüntüleyin, tahsilatları yönetin.</Text>
+          </div>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>{t('payments.create')}</Button>
+        <Button type="primary" size="large" icon={<PlusOutlined />} onClick={openCreate} style={{ borderRadius: 11, height: 44, paddingInline: 20 }}>{t('payments.create')}</Button>
       </div>
 
-      <Space wrap style={{ marginBottom: 12 }}>
-        <Button icon={<LeftOutlined />} disabled={seciliAy === 'all'} onClick={() => setSeciliAy(shiftMonthKey(seciliAy, -1))} />
-        <Text strong style={{ display: 'inline-block', minWidth: 130, textAlign: 'center', fontSize: 15 }}>{ayBasligi}</Text>
-        <Button icon={<RightOutlined />} disabled={seciliAy === 'all'} onClick={() => setSeciliAy(shiftMonthKey(seciliAy, 1))} />
-        <Button onClick={() => setSeciliAy(seciliAy === 'all' ? currentMonthKey() : 'all')}>{seciliAy === 'all' ? t('payments.thisMonth') : t('payments.allMonths')}</Button>
-        <Button type={secimModu ? 'primary' : 'default'} onClick={() => (secimModu ? secimiKapat() : setSecimModu(true))}>{secimModu ? t('payments.cancelSelect') : t('payments.select')}</Button>
-        {secimModu && <Button onClick={listedekileriSec}>{t('payments.selectAll')}</Button>}
-        {secimModu && (
-          <Button type="primary" loading={bulkBusy} disabled={!seciliListe.length} style={{ background: THEME.green, borderColor: THEME.green }} onClick={seciliOdendiOnayla}>
-            {t('payments.markSelectedPaid', { count: seciliListe.length })}
-          </Button>
-        )}
-      </Space>
-
-      <Card size="small" style={{ ...cardStyle(THEME.primary), marginBottom: 12 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Text type="secondary" style={{ fontSize: 12 }}>{t('payments.expected')}</Text>
-          <Text strong style={{ fontSize: 18 }}>{formatMoneyZero(stats.beklenen)}</Text>
-        </div>
-        <Progress percent={stats.yuzde} showInfo={false} strokeColor={THEME.green} style={{ margin: '6px 0 2px' }} />
-        <Text strong style={{ fontSize: 12 }}>{t('payments.collectedSummary', { percent: stats.yuzde, paid: formatMoneyZero(stats.tahsil), total: formatMoneyZero(stats.beklenen) })}</Text>
+      <Card bordered={false} bodyStyle={{ padding: '12px 14px' }} style={{ borderRadius: 17, marginBottom: 18, boxShadow: '0 5px 20px rgba(31,25,65,.045)' }}>
+        <Row gutter={[10, 10]} align="middle">
+          <Col flex="none"><Button icon={<LeftOutlined />} disabled={seciliAy === 'all'} onClick={() => setSeciliAy(shiftMonthKey(seciliAy, -1))} /></Col>
+          <Col flex="none"><Button icon={<CalendarOutlined />} onClick={() => setSeciliAy(currentMonthKey())}>{ayBasligi}</Button></Col>
+          <Col flex="none"><Button icon={<RightOutlined />} disabled={seciliAy === 'all'} onClick={() => setSeciliAy(shiftMonthKey(seciliAy, 1))} /></Col>
+          <Col flex="none"><Button type={seciliAy === currentMonthKey() ? 'primary' : 'default'} ghost={seciliAy === currentMonthKey()} onClick={() => setSeciliAy(currentMonthKey())}>Bu Ay</Button></Col>
+          <Col flex="none"><Button onClick={() => setSeciliAy(shiftMonthKey(currentMonthKey(), -1))}>Geçen Ay</Button></Col>
+          <Col flex="none"><Button onClick={() => setSeciliAy('all')}>Tüm Aylar</Button></Col>
+          <Col flex="auto" />
+          <Col xs={24} sm={12} md={7}><Input allowClear prefix={<SearchOutlined style={{ color: '#9895A8' }} />} placeholder="Öğrenci ara..." value={searchText} onChange={(e) => setSearchText(e.target.value)} /></Col>
+          <Col flex="none"><Button icon={<FilterOutlined />} onClick={() => { setFilter('tum'); setSearchText(''); }}>Filtreleri Sıfırla</Button></Col>
+          <Col flex="none">
+            <Button type={secimModu ? 'primary' : 'default'} onClick={() => (secimModu ? secimiKapat() : setSecimModu(true))}>{secimModu ? t('payments.cancelSelect') : t('payments.select')}</Button>
+          </Col>
+          {secimModu && <Col flex="none"><Button onClick={listedekileriSec}>{t('payments.selectAll')}</Button></Col>}
+          {secimModu && <Col flex="none"><Button type="primary" loading={bulkBusy} disabled={!seciliListe.length} style={{ background: THEME.green, borderColor: THEME.green }} onClick={seciliOdendiOnayla}>{t('payments.markSelectedPaid', { count: seciliListe.length })}</Button></Col>}
+        </Row>
       </Card>
 
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-        <Col xs={12} md={6}>{statCard(t('payments.collected'), formatMoneyZero(stats.tahsil), t('payments.recordsCount', { count: stats.odenenAdet }), THEME.green)}</Col>
-        <Col xs={12} md={6}>{statCard(t('payments.remaining'), formatMoneyZero(stats.kalan), t('payments.recordsCount', { count: stats.kalanAdet }), THEME.orange)}</Col>
-        <Col xs={12} md={6}>{statCard(t('payments.overdue'), formatMoneyZero(stats.gecikenTutar), t('payments.recordsCount', { count: stats.geciken.length }), THEME.red)}</Col>
-        <Col xs={12} md={6}>{statCard(t('payments.upcoming'), formatMoneyZero(stats.yaklasanTutar), t('payments.recordsCount', { count: stats.yaklasan.length }), THEME.blue)}</Col>
+        <Col xs={24} sm={12} lg={4.8}>{statCard('Tahsil Edilen', formatMoneyZero(stats.tahsil), `%${stats.yuzde} tahsil edildi`, '#16A34A', DatabaseOutlined, '#ECFDF4')}</Col>
+        <Col xs={24} sm={12} lg={4.8}>{statCard('Toplam Beklenen', formatMoneyZero(stats.beklenen), `${stats.ayKaydi.length} kayıt`, '#6D35D8', CalendarOutlined, '#F3EEFF')}</Col>
+        <Col xs={24} sm={12} lg={4.8}>{statCard('Kalan Bakiye', formatMoneyZero(stats.kalan), `${stats.kalanAdet} kayıt`, '#E99113', HourglassOutlined, '#FFF8E9')}</Col>
+        <Col xs={24} sm={12} lg={4.8}>{statCard('Geciken', formatMoneyZero(stats.gecikenTutar), `${stats.geciken.length} kayıt`, '#E5484D', WarningOutlined, '#FFF0F1')}</Col>
+        <Col xs={24} sm={12} lg={4.8}>{statCard('Yaklaşan', formatMoneyZero(stats.yaklasanTutar), `${stats.yaklasan.length} kayıt`, '#2478E5', ClockCircleOutlined, '#EFF6FF')}</Col>
       </Row>
 
-      <Space wrap style={{ marginBottom: 6 }}>
-        {['tum', 'bekliyor', 'gecikti', 'yaklasan', 'odendi'].map((key) => (
-          <Tag.CheckableTag key={key} checked={filter === key} onChange={() => setFilter(key)}>{FILTER_LABELS[key]}</Tag.CheckableTag>
+      <Card bordered={false} style={{ borderRadius: 17, marginBottom: 18, background: 'linear-gradient(105deg,#F1FCF7 0%,#F5F1FF 55%,#EFF6FF 100%)', boxShadow: '0 5px 20px rgba(31,25,65,.045)' }} bodyStyle={{ padding: '16px 18px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7, gap: 12 }}>
+          <Space><AimOutlined style={{ color: THEME.primary, fontSize: 20 }} /><Text strong style={{ fontSize: 15 }}>Tahsilat Durumu</Text></Space>
+          <Tag color="success" style={{ borderRadius: 20, fontWeight: 700 }}>{formatMoneyZero(stats.tahsil)}</Tag>
+        </div>
+        <Progress percent={stats.yuzde} showInfo={false} strokeColor={{ '0%': '#22C55E', '100%': '#16A34A' }} trailColor="#E4E8EF" strokeWidth={11} />
+        <Text type="secondary" style={{ fontSize: 12 }}>%{stats.yuzde} tahsil edildi ({formatMoneyZero(stats.tahsil)} / {formatMoneyZero(stats.beklenen)})</Text>
+      </Card>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
+        {[
+          { key: 'tum', label: 'Tümü', count: stats.ayKaydi.length, icon: <WalletOutlined /> },
+          { key: 'bekliyor', label: 'Bekliyor', count: stats.ayKaydi.filter((o) => o.durum === 'bekliyor' && o.tahsilatNumber <= 0).length, icon: <HourglassOutlined /> },
+          { key: 'kismi', label: 'Kısmi Ödeme', count: kismiAdet, icon: <ClockCircleOutlined /> },
+          { key: 'gecikti', label: 'Gecikti', count: stats.geciken.length, icon: <WarningOutlined /> },
+          { key: 'yaklasan', label: 'Yaklaşan', count: stats.yaklasan.length, icon: <CalendarOutlined /> },
+        ].map((item) => (
+          <Button key={item.key} type={filter === item.key ? 'primary' : 'default'} ghost={filter === item.key} icon={item.icon} onClick={() => setFilter(item.key)} style={{ borderRadius: 11, height: 40, fontWeight: filter === item.key ? 700 : 500 }}>
+            {item.label} <Tag style={{ marginInlineStart: 3, borderRadius: 20 }}>{item.count}</Tag>
+          </Button>
         ))}
-      </Space>
-      {(filter === 'gecikti' || filter === 'yaklasan') && (
-        <div style={{ marginBottom: 8 }}><Text type="secondary" style={{ fontSize: 12 }}>{t('payments.allMonthsHint')}</Text></div>
-      )}
-      <div style={{ height: 8 }} />
+      </div>
+      {(filter === 'gecikti' || filter === 'yaklasan') && <div style={{ marginBottom: 10 }}><Text type="secondary" style={{ fontSize: 12 }}>{t('payments.allMonthsHint')}</Text></div>}
 
-      <List
-        loading={loading}
-        dataSource={filtered}
-        locale={{ emptyText: <Empty description={t('payments.empty')} /> }}
-        renderItem={(item) => {
-          const meta = DURUM_META[item.durum];
-          const plan = item.planId ? planMap[item.planId] : null;
-          const secilebilir = secimModu && item.durum !== 'odendi';
-
-          let gunYazi = '';
-          let gunRenk = THEME.muted;
-          if (item.durum === 'gecikti' && item.kalanGun !== null && item.kalanGun < 0) {
-            gunYazi = t('payments.daysLate', { count: Math.abs(item.kalanGun) });
-            gunRenk = THEME.red;
-          } else if (item.durum === 'bekliyor' && item.kalanGun !== null && item.kalanGun >= 0 && item.kalanGun <= UPCOMING_DAYS) {
-            gunYazi = item.kalanGun === 0 ? t('payments.dueToday') : t('payments.daysLeft', { count: item.kalanGun });
-            gunRenk = THEME.orange;
-          }
-
-          return (
-            <List.Item style={{ background: '#fff', border: `1px solid ${secili[item.id] ? THEME.primary : THEME.border}`, borderRadius: 16, padding: 16, marginBottom: 10 }}>
-              <div style={{ width: '100%' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  {secilebilir && <Checkbox checked={!!secili[item.id]} onChange={() => toggleSecim(item)} style={{ marginRight: 12, marginTop: 2 }} />}
-                  <div onClick={() => (secimModu ? toggleSecim(item) : openEdit(item))} style={{ cursor: 'pointer', flex: 1 }}>
-                    <Text strong style={{ fontSize: 15 }}>{item.cocukAd}</Text>
-                    <div><Text style={{ color: THEME.primary, fontSize: 13, fontWeight: 700 }}>{item.baslik || item.aciklama || t('payments.monthlyFee')}</Text></div>
-                    <div><Text type="secondary" style={{ fontSize: 12 }}>{item.donem}</Text></div>
-                  </div>
-                  <Tag color={item.kalanNumber <= 0 ? THEME.green : item.tahsilatNumber > 0 ? 'gold' : meta.color}>{item.kalanNumber <= 0 ? t('payments.paidStatus') : item.tahsilatNumber > 0 ? 'Kısmi ödendi' : t(`payments.${item.durum === 'gecikti' ? 'overdueStatus' : 'pending'}`)}</Tag>
-                </div>
-                {plan && (
-                  <div style={{ marginTop: 10, background: THEME.primarySoft, color: THEME.primaryDark, borderRadius: 8, padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
-                    {t('payments.planProgress', { paid: plan.paid, total: plan.total, left: plan.left, amount: formatMoneyZero(plan.leftAmount) })}
-                  </div>
-                )}
-                {Object.keys(safeObject(item.tahsilatlar)).length > 0 && (
-                  <div style={{ marginTop: 10, padding: '8px 10px', borderRadius: 10, background: '#FAFAFC' }}>
-                    <Text type="secondary" style={{ fontSize: 11, fontWeight: 700 }}>TAHSİLAT GEÇMİŞİ</Text>
-                    {Object.entries(safeObject(item.tahsilatlar)).map(([key, tahsilat]) => (
-                      <div key={key} style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginTop: 5, fontSize: 12 }}>
-                        <Text type="secondary">{tahsilat.tarih || '-'} · {({ nakit: 'Nakit', havale: 'Havale/EFT', kart: 'Kart', diger: 'Diğer' })[tahsilat.yontem] || tahsilat.yontem || 'Ödeme'}</Text>
-                        <Text strong style={{ color: THEME.green }}>{formatMoney(tahsilat.tutar || tahsilat.amount)}</Text>
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTop: `1px solid ${THEME.border}` }}>
-                  <div><Text type="secondary" style={{ fontSize: 11 }}>{t('payments.amount')}</Text><div><Text strong style={{ fontSize: 18 }}>{formatMoney(item.tutar || item.amount)}</Text></div>
-                  <div><Text type='secondary' style={{ fontSize: 11 }}>Tahsil edilen / kalan</Text><div><Text strong style={{ color: THEME.green }}>{formatMoneyZero(item.tahsilatNumber)}</Text><Text type='secondary'> / </Text><Text strong style={{ color: item.kalanNumber > 0 ? THEME.orange : THEME.green }}>{formatMoneyZero(item.kalanNumber)}</Text></div></div></div>
-                  <div style={{ textAlign: 'right' }}>
-                    <Text type="secondary" style={{ fontSize: 11 }}>{item.odemeTarihi ? t('payments.paymentDate') : t('payments.dueDate')}</Text>
-                    <div><Text strong style={{ fontSize: 13 }}>{item.odemeTarihi || item.sonOdemeTarihi || '-'}</Text></div>
-                    {gunYazi && <div><Text strong style={{ fontSize: 11, color: gunRenk }}>{gunYazi}</Text></div>}
-                  </div>
-                </div>
-                {!secimModu && (
-                  <Space style={{ marginTop: 12, width: '100%' }}>
-                    <Button size="small" onClick={() => openEdit(item)}>{t('payments.edit')}</Button>
-                    {plan && <Button size="small" onClick={() => planAc(item)}>{t('payments.planMenu')}</Button>}
-                    <Button size="small" danger onClick={() => odemeSilOnayla(item)}>Sil</Button>
-                    {item.kalanNumber > 0 && <Button size="small" type="primary" style={{ background: THEME.green, borderColor: THEME.green }} onClick={() => odendiYap(item)}>Tahsilat Ekle</Button>}
-                  </Space>
-                )}
-              </div>
-            </List.Item>
-          );
-        }}
-      />
+      <Card bordered={false} bodyStyle={{ padding: 0 }} style={{ borderRadius: 17, overflow: 'hidden', boxShadow: '0 5px 20px rgba(31,25,65,.045)' }}>
+        <Table
+          rowKey="id"
+          loading={loading}
+          columns={columns}
+          dataSource={filtered}
+          scroll={{ x: 1120 }}
+          pagination={{ pageSize: 20, showSizeChanger: true, pageSizeOptions: ['10', '20', '50'], showTotal: (total) => `Toplam ${total} kayıt`, position: ['bottomRight'] }}
+          rowSelection={secimModu ? {
+            selectedRowKeys: Object.keys(secili).filter((id) => secili[id]),
+            onChange: (keys) => setSecili(Object.fromEntries(keys.map((id) => [id, true]))),
+            getCheckboxProps: (record) => ({ disabled: record.kalanNumber <= 0 }),
+          } : undefined}
+          locale={{ emptyText: <Empty description={t('payments.empty')} /> }}
+          expandable={{
+            expandedRowRender: (item) => {
+              const collections = Object.entries(safeObject(item.tahsilatlar));
+              return <div style={{ padding: '4px 12px' }}>
+                {item.aciklama && <Text type="secondary" style={{ display: 'block', marginBottom: 8 }}>{item.aciklama}</Text>}
+                {collections.length > 0 ? <>
+                  <Text strong style={{ fontSize: 12 }}>TAHSİLAT GEÇMİŞİ</Text>
+                  {collections.map(([key, entry]) => <div key={key} style={{ display: 'flex', justifyContent: 'space-between', maxWidth: 440, padding: '5px 0', borderBottom: '1px solid #F0EDF5' }}>
+                    <Text type="secondary">{entry.tarih || '—'} · {({ nakit: 'Nakit', havale: 'Havale/EFT', kart: 'Kart', diger: 'Diğer' })[entry.yontem] || entry.yontem || 'Ödeme'}</Text>
+                    <Text strong style={{ color: THEME.green }}>{formatMoneyZero(entry.tutar || entry.amount)}</Text>
+                  </div>)}
+                </> : <Text type="secondary">Henüz tahsilat girilmemiş.</Text>}
+              </div>;
+            },
+            rowExpandable: (item) => !!item.aciklama || Object.keys(safeObject(item.tahsilatlar)).length > 0,
+          }}
+        />
+      </Card>
 
       <Drawer title={editingId ? t('payments.editTitle') : t('payments.newTitle')} open={drawerOpen} onClose={() => setDrawerOpen(false)} width={460} extra={<Button type="primary" loading={saving} onClick={handleSave}>{editingId ? t('payments.update') : t('payments.createAction')}</Button>}>
         <Text strong>{t('payments.childSelection')}</Text>
