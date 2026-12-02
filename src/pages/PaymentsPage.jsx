@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Typography, List, Button, Drawer, Form, Input, Select, Tag, message, Empty, Space, Row, Col, Card, Modal, Progress, Checkbox, Segmented } from 'antd';
 import { PlusOutlined, LeftOutlined, RightOutlined } from '@ant-design/icons';
-import { ref, onValue, set, push, update, query, orderByChild, equalTo } from 'firebase/database';
+import { ref, onValue, set, push, update, remove, query, orderByChild, equalTo } from 'firebase/database';
 import { database } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
 import { THEME, cardStyle } from '../theme';
@@ -177,8 +177,9 @@ export default function PaymentsPage() {
     const map = {};
     odemeler.forEach((o) => {
       if (!o.planId) return;
-      const p = map[o.planId] || (map[o.planId] = { total: 0, paid: 0, left: 0, leftAmount: 0, unpaid: [] });
+      const p = map[o.planId] || (map[o.planId] = { total: 0, paid: 0, left: 0, leftAmount: 0, unpaid: [], items: [] });
       p.total += 1;
+      p.items.push(o);
       if (o.durum === 'odendi') p.paid += 1;
       else { p.left += 1; p.leftAmount += o.tutarNumber; p.unpaid.push(o); }
     });
@@ -355,6 +356,56 @@ export default function PaymentsPage() {
     } finally {
       setPlanBusy(false);
     }
+  }
+
+  function planTamamenSilOnayla() {
+    const plan = planModalId ? planMap[planModalId] : null;
+    if (!plan || !plan.items.length || planBusy) return;
+    Modal.confirm({
+      title: 'Ödeme planının tamamı silinsin mi?',
+      content: `${plan.total} taksidin tamamı (${plan.paid} ödenmiş, ${plan.left} bekleyen) kalıcı olarak silinecek. Bu işlem tahsilat toplamını da güncelleyecek.`,
+      okText: 'Planın tamamını sil',
+      okButtonProps: { danger: true },
+      cancelText: t('common.cancel'),
+      onOk: planTamamenSil,
+    });
+  }
+
+  async function planTamamenSil() {
+    const plan = planModalId ? planMap[planModalId] : null;
+    if (!plan || !plan.items.length) return;
+    setPlanBusy(true);
+    try {
+      const updates = {};
+      plan.items.forEach((o) => { updates[o.id] = null; });
+      await update(ref(database, 'odemeler'), updates);
+      message.success('Ödeme planının tüm taksitleri silindi.');
+      denetimKaydiYaz({ kresId, kullanici, islem: 'sil', modul: 'Ödemeler', hedef: plan.items[0]?.cocukAd || '', detay: `Ödeme planının tamamı silindi · ${plan.total} taksit · ${plan.paid} ödenmiş · ${plan.left} bekleyen` });
+      planKapat();
+    } catch {
+      message.error(t('payments.saveError'));
+    } finally {
+      setPlanBusy(false);
+    }
+  }
+
+  function odemeSilOnayla(item) {
+    Modal.confirm({
+      title: 'Ödeme kaydı silinsin mi?',
+      content: `${item.cocukAd} · ${item.donem} · ${formatMoney(item.tutarNumber)} tutarındaki ${item.durum === 'odendi' ? 'tahsil edilmiş' : 'bekleyen'} ödeme kaydı silinecek. Bu işlem tahsilat/borç özetlerini güncelleyecek.`,
+      okText: 'Kaydı sil',
+      okButtonProps: { danger: true },
+      cancelText: t('common.cancel'),
+      onOk: async () => {
+        try {
+          await remove(ref(database, `odemeler/${item.id}`));
+          message.success('Ödeme kaydı silindi.');
+          denetimKaydiYaz({ kresId, kullanici, islem: 'sil', modul: 'Ödemeler', hedef: item.cocukAd, detay: `${item.donem} · ${formatMoney(item.tutarNumber)} · ${item.durum === 'odendi' ? 'Ödenmiş' : 'Bekleyen'} ödeme kaydı silindi` });
+        } catch {
+          message.error(t('payments.saveError'));
+        }
+      },
+    });
   }
 
   const openCreate = () => {
@@ -620,7 +671,8 @@ export default function PaymentsPage() {
                 {!secimModu && (
                   <Space style={{ marginTop: 12, width: '100%' }}>
                     <Button size="small" onClick={() => openEdit(item)}>{t('payments.edit')}</Button>
-                    {plan && plan.left > 0 && <Button size="small" onClick={() => planAc(item)}>{t('payments.planMenu')}</Button>}
+                    {plan && <Button size="small" onClick={() => planAc(item)}>{t('payments.planMenu')}</Button>}
+                    <Button size="small" danger onClick={() => odemeSilOnayla(item)}>Sil</Button>
                     {item.durum !== 'odendi' && <Button size="small" type="primary" style={{ background: THEME.green, borderColor: THEME.green }} onClick={() => odendiYap(item)}>{t('payments.markPaid')}</Button>}
                   </Space>
                 )}
@@ -727,8 +779,9 @@ export default function PaymentsPage() {
               <Input style={{ marginTop: 6 }} value={planYeniTutar} onChange={(e) => setPlanYeniTutar(e.target.value)} inputMode="decimal" placeholder="7500" />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', marginTop: 14 }}>
-              <Button type="primary" block loading={planBusy} onClick={planTutarGuncelle}>{t('payments.planUpdateRemaining', { count: modalPlan.left })}</Button>
-              <Button danger block disabled={planBusy} onClick={planIptalOnayla}>{t('payments.planCancel')}</Button>
+              <Button type="primary" block loading={planBusy} disabled={!modalPlan.left} onClick={planTutarGuncelle}>{t('payments.planUpdateRemaining', { count: modalPlan.left })}</Button>
+              <Button danger block disabled={planBusy || !modalPlan.left} onClick={planIptalOnayla}>{t('payments.planCancel')}</Button>
+              <Button danger ghost block disabled={planBusy} onClick={planTamamenSilOnayla}>Planın tamamını sil ({modalPlan.total} taksit)</Button>
               <Button block onClick={planKapat}>{t('payments.close')}</Button>
             </div>
           </div>
