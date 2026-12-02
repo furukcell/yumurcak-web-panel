@@ -698,8 +698,8 @@ export default function PaymentsPage() {
       </Card>
 
       <Row gutter={[12, 12]} style={{ marginBottom: 16 }}>
-        <Col xs={24} sm={12} lg={4.8}>{statCard('Tahsil Edilen', formatMoneyZero(stats.tahsil), `%${stats.yuzde} tahsil edildi`, '#16A34A', DatabaseOutlined, '#ECFDF4')}</Col>
-        <Col xs={24} sm={12} lg={4.8}>{statCard('Toplam Beklenen', formatMoneyZero(stats.beklenen), `${stats.ayKaydi.length} kayıt`, '#6D35D8', CalendarOutlined, '#F3EEFF')}</Col>
+        <Col flex="1 1 190px">{statCard('Tahsil Edilen', formatMoneyZero(stats.tahsil), `%${stats.yuzde} tahsil edildi`, '#16A34A', DatabaseOutlined, '#ECFDF4')}</Col>
+        <Col flex="1 1 190px">{statCard('Toplam Beklenen', formatMoneyZero(stats.beklenen), `${stats.ayKaydi.length} kayıt`, '#6D35D8', CalendarOutlined, '#F3EEFF')}</Col>
         <Col xs={24} sm={12} lg={4.8}>{statCard('Kalan Bakiye', formatMoneyZero(stats.kalan), `${stats.kalanAdet} kayıt`, '#E99113', HourglassOutlined, '#FFF8E9')}</Col>
         <Col xs={24} sm={12} lg={4.8}>{statCard('Geciken', formatMoneyZero(stats.gecikenTutar), `${stats.geciken.length} kayıt`, '#E5484D', WarningOutlined, '#FFF0F1')}</Col>
         <Col xs={24} sm={12} lg={4.8}>{statCard('Yaklaşan', formatMoneyZero(stats.yaklasanTutar), `${stats.yaklasan.length} kayıt`, '#2478E5', ClockCircleOutlined, '#EFF6FF')}</Col>
