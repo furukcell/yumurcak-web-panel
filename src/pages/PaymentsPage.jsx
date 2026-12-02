@@ -107,6 +107,10 @@ export default function PaymentsPage() {
 
   const [odemeler, setOdemeler] = useState([]);
   const [children, setChildren] = useState([]);
+  const [feeConfig, setFeeConfig] = useState({});
+  const [tahsilatModalItem, setTahsilatModalItem] = useState(null);
+  const [tahsilatSaving, setTahsilatSaving] = useState(false);
+  const [tahsilatForm] = Form.useForm();
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('tum');
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -146,6 +150,7 @@ export default function PaymentsPage() {
             donem: getDonem(o),
             monthKey: getMonthKey(o),
             tutarNumber: toNumber(o.tutar || o.amount),
+            tahsilatNumber: Object.values(safeObject(o.tahsilatlar)).reduce((sum, x) => sum + toNumber(x?.tutar || x?.amount), 0) || (durum === 'odendi' ? toNumber(o.tutar || o.amount) : 0),
             kalanGun: durum === 'odendi' ? null : daysUntil(o.sonOdemeTarihi || o.dueDate),
           };
         })
@@ -154,13 +159,14 @@ export default function PaymentsPage() {
           const dateB = Date.parse(`${b.monthKey || '1970-01'}-01`) || Number(b.createdAt || 0);
           return dateB - dateA;
         });
-      setOdemeler(liste);
+      setOdemeler(liste.map((o) => ({ ...o, kalanNumber: Math.max(0, o.tutarNumber - (Object.values(safeObject(o.tahsilatlar)).length ? Object.values(safeObject(o.tahsilatlar)).reduce((sum, x) => sum + toNumber(x?.tutar || x?.amount), 0) : (o.durum === 'odendi' ? o.tutarNumber : 0))) })));
       setLoading(false);
     }
 
     const odemelerTarget = kresId ? query(ref(database, 'odemeler'), orderByChild('kresId'), equalTo(kresId)) : ref(database, 'odemeler');
     const odemelerUnsub = onValue(odemelerTarget, (snap) => { odemelerData = safeObject(snap.val()); odemelerLoaded = true; build(); }, () => { odemelerLoaded = true; build(); });
     const childrenTarget = kresId ? query(ref(database, 'cocuklar'), orderByChild('kresId'), equalTo(kresId)) : ref(database, 'cocuklar');
+    const feeUnsub = onValue(ref(database, `kresler/${kresId}/ucretTarifesi`), (snap) => setFeeConfig(safeObject(snap.val())));
     const childrenUnsub = onValue(childrenTarget, (snap) => {
       childrenData = safeObject(snap.val());
       const liste = toList(childrenData).map((c) => ({ ...c, adSoyad: getChildName(c) })).sort((a, b) => a.adSoyad.localeCompare(b.adSoyad, 'tr'));
@@ -169,7 +175,7 @@ export default function PaymentsPage() {
       build();
     }, () => { childrenLoaded = true; build(); });
 
-    return () => { odemelerUnsub(); childrenUnsub(); };
+    return () => { odemelerUnsub(); childrenUnsub(); feeUnsub(); };
   }, [kresId]);
 
   // Plan (taksit) özetleri: kalan her zaman ödenmemiş kayıtlardan hesaplanır
@@ -180,8 +186,8 @@ export default function PaymentsPage() {
       const p = map[o.planId] || (map[o.planId] = { total: 0, paid: 0, left: 0, leftAmount: 0, unpaid: [], items: [] });
       p.total += 1;
       p.items.push(o);
-      if (o.durum === 'odendi') p.paid += 1;
-      else { p.left += 1; p.leftAmount += o.tutarNumber; p.unpaid.push(o); }
+      if (o.kalanNumber <= 0) p.paid += 1;
+      else { p.left += 1; p.leftAmount += o.kalanNumber; p.unpaid.push(o); }
     });
     return map;
   }, [odemeler]);
@@ -190,21 +196,23 @@ export default function PaymentsPage() {
   const stats = useMemo(() => {
     const ayKaydi = seciliAy === 'all' ? odemeler : odemeler.filter((o) => o.monthKey === seciliAy);
     const sum = (arr) => arr.reduce((total, o) => total + o.tutarNumber, 0);
-    const odenenler = ayKaydi.filter((o) => o.durum === 'odendi');
-    const kalanlar = ayKaydi.filter((o) => o.durum !== 'odendi');
+    const sumCollected = (arr) => arr.reduce((total, o) => total + o.tahsilatNumber, 0);
+    const sumRemaining = (arr) => arr.reduce((total, o) => total + o.kalanNumber, 0);
+    const odenenler = ayKaydi.filter((o) => o.kalanNumber <= 0);
+    const kalanlar = ayKaydi.filter((o) => o.kalanNumber > 0);
     const geciken = odemeler.filter((o) => o.durum === 'gecikti');
     const yaklasan = odemeler
       .filter((o) => o.durum === 'bekliyor' && o.kalanGun !== null && o.kalanGun >= 0 && o.kalanGun <= UPCOMING_DAYS)
       .sort((a, b) => a.kalanGun - b.kalanGun);
     const beklenen = sum(ayKaydi);
-    const tahsil = sum(odenenler);
+    const tahsil = sumCollected(ayKaydi);
     return {
       ayKaydi, geciken, yaklasan, beklenen, tahsil,
-      kalan: sum(kalanlar),
+      kalan: sumRemaining(kalanlar),
       odenenAdet: odenenler.length,
       kalanAdet: kalanlar.length,
-      gecikenTutar: sum(geciken),
-      yaklasanTutar: sum(yaklasan),
+      gecikenTutar: sumRemaining(geciken),
+      yaklasanTutar: sumRemaining(yaklasan),
       yuzde: beklenen > 0 ? Math.min(100, Math.round((tahsil / beklenen) * 100)) : 0,
     };
   }, [odemeler, seciliAy]);
@@ -216,23 +224,33 @@ export default function PaymentsPage() {
     return stats.ayKaydi.filter((o) => o.durum === filter);
   }, [filter, stats]);
 
-  const seciliListe = useMemo(() => odemeler.filter((o) => secili[o.id] && o.durum !== 'odendi'), [odemeler, secili]);
+  const seciliListe = useMemo(() => odemeler.filter((o) => secili[o.id] && o.kalanNumber > 0), [odemeler, secili]);
 
-  async function odendiYap(item) {
+  function odendiYap(item) {
+    setTahsilatModalItem(item);
+    tahsilatForm.setFieldsValue({ tutar: item.kalanNumber, tarih: todayKey(), yontem: 'nakit', aciklama: '' });
+  }
+
+  async function tahsilatKaydet() {
+    if (!tahsilatModalItem || tahsilatSaving) return;
+    let values;
+    try { values = await tahsilatForm.validateFields(); } catch { return; }
+    const amount = toNumber(values.tutar);
+    const remaining = tahsilatModalItem.kalanNumber;
+    if (!(amount > 0) || amount > remaining + 0.001) { message.error(`Tahsilat 0 ile kalan ${formatMoneyZero(remaining)} arasında olmalı.`); return; }
+    setTahsilatSaving(true);
     try {
-      await update(ref(database, `odemeler/${item.id}`), { durum: 'odendi', status: 'odendi', odemeTarihi: item.odemeTarihi || todayKey(), updatedAt: Date.now() });
-      message.success(t('payments.statusUpdated'));
-      denetimKaydiYaz({
-        kresId,
-        kullanici,
-        islem: 'guncelle',
-        modul: 'Ödemeler',
-        hedef: getChildName(children.find((c) => c.id === item.cocukId) || {}, item),
-        detay: `${item.donem || getDonem(item)} · ${formatMoney(item.tutarNumber ?? item.tutar)} · Ödendi olarak işaretlendi`,
-      });
-    } catch {
-      message.error(t('payments.statusError'));
-    }
+      const item = tahsilatModalItem;
+      const key = push(ref(database, `odemeler/${item.id}/tahsilatlar`)).key;
+      const totalCollected = item.tahsilatNumber + amount;
+      const fullyPaid = totalCollected >= item.tutarNumber - 0.001;
+      const collection = { tutar: amount, tarih: values.tarih || todayKey(), yontem: values.yontem || 'nakit', aciklama: String(values.aciklama || '').trim(), createdAt: Date.now(), createdBy: kullanici?.uid || kullanici?.id || '' };
+      await update(ref(database, `odemeler/${item.id}`), { [`tahsilatlar/${key}`]: collection, tahsilatToplam: totalCollected, tahsilatDurumu: fullyPaid ? 'tamamlandi' : 'kismi', durum: fullyPaid ? 'odendi' : 'bekliyor', status: fullyPaid ? 'odendi' : 'bekliyor', odemeTarihi: fullyPaid ? (values.tarih || todayKey()) : null, updatedAt: Date.now() });
+      message.success(fullyPaid ? 'Ödeme tamamen kapatıldı.' : `Tahsilat kaydedildi. Kalan: ${formatMoneyZero(Math.max(0, item.tutarNumber - totalCollected))}`);
+      denetimKaydiYaz({ kresId, kullanici, islem: 'guncelle', modul: 'Ödemeler', hedef: item.cocukAd, detay: `${item.donem} · ${formatMoneyZero(amount)} tahsilat · ${values.yontem || 'nakit'} · ${fullyPaid ? 'Tamamlandı' : 'Kısmi ödeme'}` });
+      setTahsilatModalItem(null);
+    } catch { message.error('Tahsilat kaydedilemedi.'); }
+    finally { setTahsilatSaving(false); }
   }
 
   function toggleSecim(item) {
@@ -408,6 +426,12 @@ export default function PaymentsPage() {
     });
   }
 
+  const getConfiguredFee = (childId) => {
+    const childFee = safeObject(safeObject(feeConfig.ogrenciUcretleri)[childId]);
+    const base = childFee.ozelUcret === null || childFee.ozelUcret === undefined || childFee.ozelUcret === '' ? toNumber(feeConfig.genelAylikUcret) : toNumber(childFee.ozelUcret);
+    return Math.max(0, base - toNumber(childFee.indirim));
+  };
+
   const openCreate = () => {
     setEditingId(null);
     form.resetFields();
@@ -419,7 +443,7 @@ export default function PaymentsPage() {
     setPlanModu(false);
     setTaksitSayisi('12');
     setSonGun('10');
-    form.setFieldsValue({ baslik: 'Aylık Kreş Ücreti', sonOdemeTarihi: dueDateForMonth(new Date().getFullYear(), new Date().getMonth() + 1) });
+    form.setFieldsValue({ baslik: 'Aylık Kreş Ücreti', tutar: getConfiguredFee(children[0]?.id) || undefined, sonOdemeTarihi: dueDateForMonth(new Date().getFullYear(), new Date().getMonth() + 1) });
     setDrawerOpen(true);
   };
 
@@ -653,7 +677,7 @@ export default function PaymentsPage() {
                     <div><Text style={{ color: THEME.primary, fontSize: 13, fontWeight: 700 }}>{item.baslik || item.aciklama || t('payments.monthlyFee')}</Text></div>
                     <div><Text type="secondary" style={{ fontSize: 12 }}>{item.donem}</Text></div>
                   </div>
-                  <Tag color={meta.color}>{t(`payments.${item.durum === 'odendi' ? 'paidStatus' : item.durum === 'gecikti' ? 'overdueStatus' : 'pending'}`)}</Tag>
+                  <Tag color={item.kalanNumber <= 0 ? THEME.green : item.tahsilatNumber > 0 ? 'gold' : meta.color}>{item.kalanNumber <= 0 ? t('payments.paidStatus') : item.tahsilatNumber > 0 ? 'Kısmi ödendi' : t(`payments.${item.durum === 'gecikti' ? 'overdueStatus' : 'pending'}`)}</Tag>
                 </div>
                 {plan && (
                   <div style={{ marginTop: 10, background: THEME.primarySoft, color: THEME.primaryDark, borderRadius: 8, padding: '4px 10px', fontSize: 12, fontWeight: 700 }}>
@@ -661,7 +685,8 @@ export default function PaymentsPage() {
                   </div>
                 )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12, paddingTop: 12, borderTop: `1px solid ${THEME.border}` }}>
-                  <div><Text type="secondary" style={{ fontSize: 11 }}>{t('payments.amount')}</Text><div><Text strong style={{ fontSize: 18 }}>{formatMoney(item.tutar || item.amount)}</Text></div></div>
+                  <div><Text type="secondary" style={{ fontSize: 11 }}>{t('payments.amount')}</Text><div><Text strong style={{ fontSize: 18 }}>{formatMoney(item.tutar || item.amount)}</Text></div>
+                  <div><Text type='secondary' style={{ fontSize: 11 }}>Tahsil edilen / kalan</Text><div><Text strong style={{ color: THEME.green }}>{formatMoneyZero(item.tahsilatNumber)}</Text><Text type='secondary'> / </Text><Text strong style={{ color: item.kalanNumber > 0 ? THEME.orange : THEME.green }}>{formatMoneyZero(item.kalanNumber)}</Text></div></div></div>
                   <div style={{ textAlign: 'right' }}>
                     <Text type="secondary" style={{ fontSize: 11 }}>{item.odemeTarihi ? t('payments.paymentDate') : t('payments.dueDate')}</Text>
                     <div><Text strong style={{ fontSize: 13 }}>{item.odemeTarihi || item.sonOdemeTarihi || '-'}</Text></div>
@@ -673,7 +698,7 @@ export default function PaymentsPage() {
                     <Button size="small" onClick={() => openEdit(item)}>{t('payments.edit')}</Button>
                     {plan && <Button size="small" onClick={() => planAc(item)}>{t('payments.planMenu')}</Button>}
                     <Button size="small" danger onClick={() => odemeSilOnayla(item)}>Sil</Button>
-                    {item.durum !== 'odendi' && <Button size="small" type="primary" style={{ background: THEME.green, borderColor: THEME.green }} onClick={() => odendiYap(item)}>{t('payments.markPaid')}</Button>}
+                    {item.kalanNumber > 0 && <Button size="small" type="primary" style={{ background: THEME.green, borderColor: THEME.green }} onClick={() => odendiYap(item)}>Tahsilat Ekle</Button>}
                   </Space>
                 )}
               </div>
@@ -684,7 +709,7 @@ export default function PaymentsPage() {
 
       <Drawer title={editingId ? t('payments.editTitle') : t('payments.newTitle')} open={drawerOpen} onClose={() => setDrawerOpen(false)} width={460} extra={<Button type="primary" loading={saving} onClick={handleSave}>{editingId ? t('payments.update') : t('payments.createAction')}</Button>}>
         <Text strong>{t('payments.childSelection')}</Text>
-        <Select style={{ width: '100%', marginTop: 6, marginBottom: 16 }} value={selectedChildId || undefined} onChange={setSelectedChildId} placeholder={children.length === 0 ? t('payments.noChildren') : t('payments.selectChild')} disabled={children.length === 0} options={children.map((c) => ({ value: c.id, label: c.adSoyad }))} />
+        <Select style={{ width: '100%', marginTop: 6, marginBottom: 16 }} value={selectedChildId || undefined} onChange={(id) => { setSelectedChildId(id); if (!editingId) form.setFieldsValue({ tutar: getConfiguredFee(id) || undefined }); }} placeholder={children.length === 0 ? t('payments.noChildren') : t('payments.selectChild')} disabled={children.length === 0} options={children.map((c) => ({ value: c.id, label: c.adSoyad }))} />
 
         {!editingId && (
           <Segmented
@@ -761,6 +786,22 @@ export default function PaymentsPage() {
           </Form.Item>
         </Form>
       </Drawer>
+
+      <Modal open={!!tahsilatModalItem} title={tahsilatModalItem ? `Tahsilat Ekle · ${tahsilatModalItem.cocukAd}` : 'Tahsilat Ekle'} onCancel={() => setTahsilatModalItem(null)} onOk={tahsilatKaydet} confirmLoading={tahsilatSaving} okText='Tahsilatı Kaydet' cancelText='Vazgeç' destroyOnHidden>
+        {tahsilatModalItem && <>
+          <div style={{ background: THEME.primarySoft, borderRadius: 12, padding: 12, marginBottom: 16 }}>
+            <div><Text type='secondary'>Toplam borç</Text> <Text strong>{formatMoneyZero(tahsilatModalItem.tutarNumber)}</Text></div>
+            <div><Text type='secondary'>Önceden tahsil edilen</Text> <Text strong style={{ color: THEME.green }}>{formatMoneyZero(tahsilatModalItem.tahsilatNumber)}</Text></div>
+            <div><Text type='secondary'>Kalan borç</Text> <Text strong style={{ color: THEME.orange }}>{formatMoneyZero(tahsilatModalItem.kalanNumber)}</Text></div>
+          </div>
+          <Form form={tahsilatForm} layout='vertical'>
+            <Form.Item name='tutar' label='Bu tahsilatın tutarı (₺)' rules={[{ required: true, message: 'Tutar girin.' }, { validator: (_, v) => toNumber(v) > 0 && toNumber(v) <= (tahsilatModalItem?.kalanNumber || 0) + 0.001 ? Promise.resolve() : Promise.reject(new Error('Tutar kalan borçtan büyük olamaz.')) }]}><Input inputMode='decimal' /></Form.Item>
+            <Form.Item name='tarih' label='Tahsilat tarihi'><Input placeholder='YYYY-AA-GG' /></Form.Item>
+            <Form.Item name='yontem' label='Ödeme yöntemi'><Select options={[{ value: 'nakit', label: 'Nakit' }, { value: 'havale', label: 'Havale / EFT' }, { value: 'kart', label: 'Kredi / banka kartı' }, { value: 'diger', label: 'Diğer' }]} /></Form.Item>
+            <Form.Item name='aciklama' label='Açıklama'><Input.TextArea rows={2} placeholder='İsteğe bağlı açıklama' /></Form.Item>
+          </Form>
+        </>}
+      </Modal>
 
       <Modal
         open={!!modalPlan}
