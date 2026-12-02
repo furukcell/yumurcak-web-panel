@@ -34,6 +34,7 @@ export default function AnnouncementsPage() {
   const [readStatsOpen, setReadStatsOpen] = useState(false);
   const [readStatsLoading, setReadStatsLoading] = useState(false);
   const [readStats, setReadStats] = useState(null);
+  const [selectedAnnouncement, setSelectedAnnouncement] = useState(null);
   const [readStatsFilter, setReadStatsFilter] = useState('all');
   const [form] = Form.useForm();
   const TARGET_OPTIONS = getTargetOptions(t);
@@ -129,6 +130,7 @@ export default function AnnouncementsPage() {
   };
 
   const openReadStats = async (item) => {
+    setSelectedAnnouncement(item);
     setReadStatsOpen(true);
     setReadStatsLoading(true);
     setReadStats(null);
@@ -182,7 +184,7 @@ export default function AnnouncementsPage() {
         </div>
         <List loading={loading} dataSource={filtered} locale={{emptyText:<Empty description="Bu filtrede duyuru bulunmuyor" />}} renderItem={(item)=>(
           <List.Item style={{padding:0,border:0,marginBottom:14}}>
-            <div onClick={()=>openEdit(item)} style={{cursor:'pointer',width:'100%',padding:'20px 22px',background:item.priority==='urgent'?'linear-gradient(135deg,#fff7f7,#fff)':'linear-gradient(135deg,#fff,#fafaff)',border:'1px solid '+(item.priority==='urgent'?'#fecaca':'#e8eaf2'),borderLeft:'5px solid '+(item.priority==='urgent'?'#ef4444':'#7046e8'),borderRadius:16,transition:'all .18s',boxShadow:'0 2px 8px rgba(20,20,40,.025)'}}>
+            <div onClick={()=>openReadStats(item)} role="button" tabIndex={0} onKeyDown={(event)=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openReadStats(item);}}} style={{cursor:'pointer',width:'100%',padding:'20px 22px',background:item.priority==='urgent'?'linear-gradient(135deg,#fff7f7,#fff)':'linear-gradient(135deg,#fff,#fafaff)',border:'1px solid '+(item.priority==='urgent'?'#fecaca':'#e8eaf2'),borderLeft:'5px solid '+(item.priority==='urgent'?'#ef4444':'#7046e8'),borderRadius:16,transition:'all .18s',boxShadow:'0 2px 8px rgba(20,20,40,.025)'}}>
               <div style={{display:'flex',justifyContent:'space-between',gap:16,alignItems:'flex-start',flexWrap:'wrap'}}>
                 <div style={{minWidth:0,flex:1}}>
                   <div style={{display:'flex',alignItems:'center',gap:10,flexWrap:'wrap',marginBottom:8}}><Text strong style={{fontSize:16,color:'#26243a'}}>{item.title||item.baslik}</Text>{item.priority==='urgent'&&<Tag color="red" icon={<ExclamationCircleOutlined />}>Acil</Tag>}</div>
@@ -190,7 +192,7 @@ export default function AnnouncementsPage() {
                   <Space wrap size={[8,8]}><Tag icon={item.targetRole==='sinif'?<TeamOutlined />:item.targetRole==='veli'?<UserOutlined />:item.targetRole==='ogretmen'?<ReadOutlined />:<NotificationOutlined />} color={item.targetRole==='sinif'?'blue':item.targetRole==='veli'?'green':item.targetRole==='ogretmen'?'orange':'purple'}>{targetLabel(item)}</Tag><Text type="secondary" style={{fontSize:12}}>{item.senderName||''}{item.senderName?' · ':''}{item.createdAt?new Date(item.createdAt).toLocaleDateString('tr-TR'):''}</Text></Space>
                 </div>
                 <Space>
-                  <Button type="default" icon={<EyeOutlined />} onClick={(event) => { event.stopPropagation(); openReadStats(item); }}>Görüntülenme</Button>
+                  <Button type="default" icon={<EyeOutlined />} onClick={(event) => { event.stopPropagation(); openReadStats(item); }}>Detay / Görüntülenme</Button>
                   <Button type="default" shape="circle" icon={<EditOutlined />} aria-label="Duyuruyu düzenle" onClick={(event) => { event.stopPropagation(); openEdit(item); }} />
                   <Popconfirm
                     title="Duyuruyu sil"
@@ -210,15 +212,28 @@ export default function AnnouncementsPage() {
         )}/>
       </Card>
       <Modal
-        title={<Space><EyeOutlined style={{color:THEME.primary}} />Duyuru Görüntülenme Raporu</Space>}
+        title={<Space><NotificationOutlined style={{color:THEME.primary}} />Duyuru Detayı ve Görüntülenme</Space>}
         open={readStatsOpen}
         onCancel={() => setReadStatsOpen(false)}
         footer={<Button onClick={() => setReadStatsOpen(false)}>Kapat</Button>}
         width={900}
         destroyOnClose
       >
-        {readStatsLoading ? <div style={{padding:36,textAlign:'center'}}>İstatistikler yükleniyor...</div> : readStats ? <>
-          <Title level={5} style={{marginTop:0}}>{readStats.title}</Title>
+        {readStatsLoading ? <div style={{padding:36,textAlign:'center'}}>Duyuru detayları ve istatistikler yükleniyor...</div> : readStats ? <>
+          <Card size="small" bordered style={{marginBottom:18,background:'#fafaff'}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'flex-start',gap:12,flexWrap:'wrap'}}>
+              <div style={{minWidth:0,flex:1}}>
+                <Title level={4} style={{margin:'0 0 8px'}}>{selectedAnnouncement?.title || selectedAnnouncement?.baslik || readStats.title}</Title>
+                <Paragraph style={{whiteSpace:'pre-wrap',marginBottom:12}}>{selectedAnnouncement?.message || selectedAnnouncement?.icerik || 'Duyuru içeriği bulunamadı.'}</Paragraph>
+                <Space wrap>
+                  <Tag color={selectedAnnouncement?.targetRole==='sinif'?'blue':selectedAnnouncement?.targetRole==='veli'?'green':selectedAnnouncement?.targetRole==='ogretmen'?'orange':'purple'}>{selectedAnnouncement ? targetLabel(selectedAnnouncement) : 'Hedef kitle'}</Tag>
+                  {selectedAnnouncement?.priority==='urgent' && <Tag color="red" icon={<ExclamationCircleOutlined />}>Acil duyuru</Tag>}
+                </Space>
+                <div style={{marginTop:10}}><Text type="secondary" style={{fontSize:12}}>{selectedAnnouncement?.senderName || 'Kurum yöneticisi'}{selectedAnnouncement?.createdAt ? ` · ${new Date(selectedAnnouncement.createdAt).toLocaleString('tr-TR')}` : ''}</Text></div>
+              </div>
+              {selectedAnnouncement && <Space wrap><Button icon={<EditOutlined />} onClick={()=>{setReadStatsOpen(false);openEdit(selectedAnnouncement);}}>Düzenle</Button></Space>}
+            </div>
+          </Card>
           <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(150px,1fr))',gap:12,marginBottom:18}}>
             <Card size="small"><Statistic title="Hedeflenen kullanıcı" value={readStats.hedeflenen} /></Card>
             <Card size="small"><Statistic title="Görüntüleyen" value={readStats.goruntulenen} valueStyle={{color:'#16a34a'}} /></Card>
