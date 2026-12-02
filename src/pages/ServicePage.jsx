@@ -169,7 +169,7 @@ function VehiclesTab() {
             <Input placeholder="Örn: 48 AB 123" />
           </Form.Item>
 
-          <Text strong>Servis {t('service.driver')}si</Text>
+          <Text strong>Servis Şoförü</Text>
           <Text type="secondary" style={{ display: 'block', fontSize: 12, marginTop: 4, marginBottom: 10 }}>Bu araca atanan görevli, kendi hesabıyla giriş yapıp çocukları alındı/bırakıldı işaretleyebilir.</Text>
           <Form.Item name="kullaniciAdi" label={t('service.username')} rules={[{ required: true, message: t('common.required') }]}>
             <Input placeholder="Örn: servis1" />
