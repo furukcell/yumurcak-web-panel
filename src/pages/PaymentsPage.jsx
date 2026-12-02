@@ -733,7 +733,7 @@ export default function PaymentsPage() {
       render: (_, item) => {
         const plan = item.planId ? planMap[item.planId] : null;
         return <div>
-          {plan ? <Tag color="purple">Plan: {item.taksitNo || 1}/{item.taksitSayisi || plan.total}</Tag> : <Text type="secondary">{item.donem}</Text>}
+          {plan ? <Tooltip title="Ödeme planını yönetmek için tıkla"><Tag color="purple" style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => planAc(item)}>Plan: {item.taksitNo || 1}/{item.taksitSayisi || plan.total} · Yönet</Tag></Tooltip> : <Text type="secondary">{item.donem}</Text>}
           {plan && <Text type="secondary" style={{ display: 'block', fontSize: 11 }}>Kalan: {plan.left} ay · {formatMoneyZero(plan.leftAmount)}</Text>}
           {Object.keys(safeObject(item.tahsilatlar)).length > 0 && <Text type="secondary" style={{ display: 'block', fontSize: 11 }}>{Object.keys(safeObject(item.tahsilatlar)).length} tahsilat kaydı</Text>}
         </div>;
