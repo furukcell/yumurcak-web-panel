@@ -183,11 +183,11 @@ export default function PaymentsPage() {
     const map = {};
     odemeler.forEach((o) => {
       if (!o.planId) return;
-      const p = map[o.planId] || (map[o.planId] = { total: 0, paid: 0, left: 0, leftAmount: 0, unpaid: [], items: [] });
+      const p = map[o.planId] || (map[o.planId] = { total: 0, paid: 0, left: 0, leftAmount: 0, unpaid: [], cancellable: [], items: [] });
       p.total += 1;
       p.items.push(o);
       if (o.kalanNumber <= 0) p.paid += 1;
-      else { p.left += 1; p.leftAmount += o.kalanNumber; p.unpaid.push(o); }
+      else { p.left += 1; p.leftAmount += o.kalanNumber; p.unpaid.push(o); if (o.tahsilatNumber <= 0) p.cancellable.push(o); }
     });
     return map;
   }, [odemeler]);
@@ -329,6 +329,7 @@ export default function PaymentsPage() {
     if (!plan || !plan.unpaid.length || planBusy) return;
     const amount = toNumber(planYeniTutar);
     if (!(amount > 0)) { message.error(t('payments.planInvalidAmount')); return; }
+    if (plan.unpaid.some((o) => amount <= o.tahsilatNumber)) { message.error('Yeni taksit tutarı, o taksitten tahsil edilmiş tutardan büyük olmalı.'); return; }
     setPlanBusy(true);
     try {
       const updates = {};
@@ -351,10 +352,10 @@ export default function PaymentsPage() {
 
   function planIptalOnayla() {
     const plan = planModalId ? planMap[planModalId] : null;
-    if (!plan || !plan.unpaid.length || planBusy) return;
+    if (!plan || !plan.cancellable.length || planBusy) return;
     Modal.confirm({
       title: t('payments.planCancel'),
-      content: t('payments.planCancelConfirm', { count: plan.unpaid.length }),
+      content: t('payments.planCancelConfirm', { count: plan.cancellable.length }),
       okText: t('common.delete'),
       okButtonProps: { danger: true },
       cancelText: t('common.cancel'),
@@ -368,10 +369,10 @@ export default function PaymentsPage() {
     setPlanBusy(true);
     try {
       const updates = {};
-      plan.unpaid.forEach((o) => { updates[o.id] = null; });
+      plan.cancellable.forEach((o) => { updates[o.id] = null; });
       await update(ref(database, 'odemeler'), updates);
       message.success(t('payments.updated'));
-      denetimKaydiYaz({ kresId, kullanici, islem: 'sil', modul: 'Ödemeler', hedef: plan.unpaid[0]?.cocukAd || '', detay: `Ödeme planı iptal edildi · ${plan.unpaid.length} ödenmemiş kayıt silindi` });
+      denetimKaydiYaz({ kresId, kullanici, islem: 'sil', modul: 'Ödemeler', hedef: plan.unpaid[0]?.cocukAd || '', detay: `Ödeme planı iptal edildi · ${plan.cancellable.length} tahsilat alınmamış kayıt silindi` });
       planKapat();
     } catch {
       message.error(t('payments.saveError'));
@@ -836,7 +837,7 @@ export default function PaymentsPage() {
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: '100%', marginTop: 14 }}>
               <Button type="primary" block loading={planBusy} disabled={!modalPlan.left} onClick={planTutarGuncelle}>{t('payments.planUpdateRemaining', { count: modalPlan.left })}</Button>
-              <Button danger block disabled={planBusy || !modalPlan.left} onClick={planIptalOnayla}>{t('payments.planCancel')}</Button>
+              <Button danger block disabled={planBusy || !modalPlan.cancellable.length} onClick={planIptalOnayla}>{t('payments.planCancel')} ({modalPlan.cancellable.length})</Button>
               <Button danger ghost block disabled={planBusy} onClick={planTamamenSilOnayla}>Planın tamamını sil ({modalPlan.total} taksit)</Button>
               <Button block onClick={planKapat}>{t('payments.close')}</Button>
             </div>
