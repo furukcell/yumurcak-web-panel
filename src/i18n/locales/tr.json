@@ -795,7 +795,8 @@
     "backToday": "Bugüne Dön",
     "notPickedUp": "Henüz alınmadı",
     "notArrived": "Henüz ulaşmadı",
-    "noAssignedChildren": "Bu araca atanmış çocuk bulunmuyor."
+    "noAssignedChildren": "Bu araca atanmış çocuk bulunmuyor.",
+    "plate": "Plaka"
   },
   "theme": {
     "title": "Theme Settings",
