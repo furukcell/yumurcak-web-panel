@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Card, Col, DatePicker, Form, Input, InputNumber, Modal, Row, Select, Space, Statistic, Table, Tag, Typography, message } from 'antd';
 import { CheckOutlined, CloseOutlined, CreditCardOutlined, CrownOutlined, EditOutlined, LockOutlined, ReloadOutlined, StopOutlined, UnlockOutlined } from '@ant-design/icons';
 import { useAuth } from '../src/context/AuthContext';
+import OfficialDocumentsPaymentCard from '../src/components/OfficialDocumentsPaymentCard';
 import { getPlatformSnapshot } from './superadminService';
 import { activateManualSubscription, approveManualRequest, confirmManualPayment, CURRENCIES, endSubscription, formatPrice, getTierById, getSuggestedTier, PACKAGE_TIERS, rejectManualRequest, setManualAccessRestriction, subscribeManualRequests, subscriptionStatus, updateSubscriptionDetails } from './superadminSubscriptionService';
 
@@ -124,6 +125,8 @@ export default function SuperAdminSubscriptions() {
     {tab==='requests' && <Card style={{...card,marginTop:16}} title="Öğrenci Bazlı Abonelik Talepleri"><Table rowKey="talepId" columns={requestColumns} dataSource={requests} pagination={{pageSize:15}} locale={{emptyText:'Henüz abonelik talebi yok.'}}/></Card>}
     {tab==='google' && <Card style={{...card,marginTop:16}} title="Google Play / RevenueCat"><Table rowKey="id" columns={googleColumns} dataSource={googleRows} pagination={{pageSize:20}} locale={{emptyText:'Google Play aboneliği bulunamadı.'}}/></Card>}
     {tab==='manual' && <Card style={{...card,marginTop:16}} title="Manuel / IBAN"><Table rowKey="id" columns={manualColumns} dataSource={manualRows} pagination={{pageSize:20}} locale={{emptyText:'Henüz manuel abonelik yok. Yukarıdaki butondan kurum seçerek tanımlayabilirsin.'}}/></Card>}
+
+    <OfficialDocumentsPaymentCard editable />
 
     <Modal open={modal?.type==='manual'} title={`${modal?.row ? nameOf(modal.row) : ''} — Manuel / IBAN Abonelik`} okText="Aktif Et" cancelText="Vazgeç" confirmLoading={busy} onOk={saveManual} onCancel={()=>!busy&&setModal(null)} destroyOnHidden width={560}>
       <Form form={form} layout="vertical" style={{marginTop:18}}>
