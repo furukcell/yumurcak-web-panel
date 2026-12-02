@@ -193,6 +193,7 @@ function VehiclesTab() {
 }
 
 function AssignmentsTab() {
+  const { t } = useTranslation();
   const { kullanici } = useAuth();
   const kresId = kullanici?.kresId;
 
@@ -340,6 +341,7 @@ function AssignmentsTab() {
 }
 
 function DailyTrackingTab() {
+  const { t } = useTranslation();
   const { kullanici } = useAuth();
   const kresId = kullanici?.kresId;
 
