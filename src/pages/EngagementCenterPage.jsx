@@ -177,16 +177,41 @@ function ContentTab({ stats }) {
     <div className="eng-section-toolbar"><div><Title level={5}>İçerik etkileşim özeti</Title><Text type="secondary">Duyuru okunma ve anket yanıt kayıtları.</Text></div></div>
     <PanelCard title="Duyuru okunma raporu" icon={<BellOutlined className="eng-purple" />}>
       <Table rowKey="id" pagination={{pageSize:8}} dataSource={stats.announcementRows} columns={[
-        {title:'Duyuru',dataIndex:'title'}, {title:'Hedeflenen',dataIndex:'target'}, {title:'Görüntüleyen',dataIndex:'read'},
-        {title:'Oran',dataIndex:'rate',render:v=>v===null?'—':<Progress percent={v} size="small"/>}
+        {title:'Duyuru',dataIndex:'title'}, {title:'Hedeflenen',dataIndex:'target'}, {title:'Okuyan',dataIndex:'read'}, {title:'Okumayan',dataIndex:'unread'},
+        {title:'Okunma oranı',dataIndex:'rate',render:v=>v===null?'—':<Progress percent={v} size="small"/>}
       ]}/>
     </PanelCard>
     <PanelCard title="Anket yanıtları" icon={<FormOutlined className="eng-purple" />}>
+      <Row gutter={[12,12]} style={{marginBottom:14}}>
+        <Col xs={24} sm={8}><MetricCard title="Anket sayısı" icon={<FormOutlined/>} tone="#8E44AD" value={stats.polls.length} note="Seçilen dönem"/></Col>
+        <Col xs={24} sm={8}><MetricCard title="Toplam yanıt" icon={<CheckCircleOutlined/>} tone="#20B45B" value={stats.pollAnswers} note="Anket yanıt kayıtları"/></Col>
+        <Col xs={24} sm={8}><MetricCard title="Aktif veli" icon={<TeamOutlined/>} tone="#3A7BFF" value={stats.parents} note="Katılım oranı hesabının paydası"/></Col>
+      </Row>
       <Table rowKey="id" pagination={{pageSize:8}} dataSource={stats.pollRows} columns={[
-        {title:'Anket',dataIndex:'title'}, {title:'Yanıt sayısı',dataIndex:'answers'}, {title:'Durum',dataIndex:'status',render:v=><Tag color={v==='Aktif'?'green':'default'}>{v}</Tag>}
+        {title:'Anket',dataIndex:'title'},
+        {title:'Yanıt',dataIndex:'answers'},
+        {title:'Katılım',dataIndex:'rate',render:(v,r)=>v===null?'—':<Progress percent={v} size="small" format={()=>`${r.answers}/${r.eligible}`}/>},
+        {title:'Seçenek dağılımı',dataIndex:'options',render:rows=>rows?.length?rows.map(row=><Tag key={row.label}>{row.label}: {row.count}</Tag>):'—'},
+        {title:'Durum',dataIndex:'status',render:v=><Tag color={v==='Aktif'?'green':'default'}>{v}</Tag>}
       ]}/>
     </PanelCard>
-    <Alert showIcon type="info" message="Galeri ve etkinlik görüntülenme geçmişi Firebase'de tutulmadığından görüntülenme sayısı gösterilmez; yalnızca mevcut kayıtlar sayılır."/>
+    <PanelCard title="Galeri paylaşımları" icon={<PictureOutlined className="eng-purple"/>}>
+      <Row gutter={[12,12]} style={{marginBottom:14}}>
+        <Col xs={12} md={8}><MetricCard title="Paylaşım" icon={<PictureOutlined/>} tone="#3A7BFF" value={stats.gallery.length} note="Galeri kaydı"/></Col>
+        <Col xs={12} md={8}><MetricCard title="Toplam medya" icon={<FileTextOutlined/>} tone="#20B45B" value={stats.galleryMediaCount} note="Fotoğraf + video"/></Col>
+        <Col xs={12} md={8}><MetricCard title="Video" icon={<LineChartOutlined/>} tone="#FF9F1C" value={stats.galleryVideoCount} note={`Fotoğraf: ${stats.galleryImageCount}`}/></Col>
+      </Row>
+      <Table rowKey="id" pagination={{pageSize:8}} dataSource={stats.galleryRows} columns={[
+        {title:'Paylaşım',dataIndex:'title'},
+        {title:'Yükleyen',dataIndex:'uploader'},
+        {title:'Hedef',dataIndex:'target'},
+        {title:'Medya',dataIndex:'mediaCount'},
+        {title:'Fotoğraf',dataIndex:'imageCount'},
+        {title:'Video',dataIndex:'videoCount'},
+        {title:'Tarih',dataIndex:'date',render:v=>v?new Date(v).toLocaleDateString('tr-TR'):'—'}
+      ]}/>
+    </PanelCard>
+    <Alert showIcon type="info" message="Galeri görüntülenme geçmişi Firebase'de tutulmuyor. Bu rapor mevcut paylaşım, fotoğraf ve video kayıtlarını gösterir; görüntülenme sayısı içermez."/>
   </div>;
 }
 
@@ -210,7 +235,7 @@ function UsersTab({ stats }) {
 function ReportsTab({ stats }) {
   const rows = [
     ['Duyuru',stats.announcements.length],['Anket',stats.polls.length],['Anket yanıtı',stats.pollAnswers],
-    ['Konuşma kaydı',stats.messages.length],['Etkinlik kaydı',stats.events.length],['Galeri kaydı',stats.gallery.length],
+    ['Konuşma kaydı',stats.messages.length],['Etkinlik kaydı',stats.events.length],['Galeri paylaşımı',stats.gallery.length],['Galeri medyası',stats.galleryMediaCount],['Galeri fotoğrafı',stats.galleryImageCount],['Galeri videosu',stats.galleryVideoCount],
     ['Okunmamış mesaj sayacı',stats.unread],
   ].map(([name,value])=>({name,value}));
   return <div className="eng-tab-content">
@@ -284,7 +309,7 @@ export default function EngagementCenterPage() {
     const announcementRows=announcements.map(a=>{
       const s=readStats[a.id]||{};
       const target=Number(s.hedeflenen||0),read=Number(s.goruntulenen||0);
-      return {id:a.id,title:a.baslik||a.title||'Duyuru',target:target||'—',read:read||'—',rate:target?Math.round(read/target*100):null};
+      return {id:a.id,title:a.baslik||a.title||'Duyuru',target:target||'—',read:read||'—',unread:s.goruntulenmeyen??(target?Math.max(0,target-read):'—'),rate:target?Math.round(read/target*100):null};
     });
     const targetCount=announcements.reduce((n,a)=>n+Number(readStats[a.id]?.hedeflenen||0),0);
     const readCount=announcements.reduce((n,a)=>n+Number(readStats[a.id]?.goruntulenen||0),0);
@@ -296,7 +321,33 @@ export default function EngagementCenterPage() {
       {...modules.find(x=>x.key==='gallery'),count:gallery.length,note:'Galeri paylaşımı'},
     ];
     return {announcements,polls,messages,events,gallery,users:activeUsers,parents,teachers,userTotal:activeUsers.length,activeUsers:activeUsers.length,pollAnswers,unread,announcementRows,
-      pollRows:polls.map(p=>({id:p.id,title:p.baslik||p.title||'Anket',answers:Object.keys(obj(p.cevaplar||p.answers||p.responses)).length,status:p.aktif===false?'Pasif':'Aktif'})),
+      pollRows:polls.map(p=>{
+        const answers=obj(p.cevaplar||p.answers||p.responses);
+        const options=Array.isArray(p.secenekler||p.options)?(p.secenekler||p.options):[];
+        const optionRows=options.map((option,index)=>{
+          const label=typeof option==='string'?option:String(option?.label||option?.text||option?.baslik||`Seçenek ${index+1}`);
+          return {label,count:Object.values(answers).filter(answer=>(answer?.secenek||answer?.option||answer?.answer)===label).length};
+        });
+        const answerCount=Object.keys(answers).length;
+        return {id:p.id,title:p.baslik||p.title||'Anket',answers:answerCount,eligible:parents,rate:parents?Math.min(100,Math.round(answerCount/parents*100)):null,options:optionRows,status:p.aktif===false?'Pasif':'Aktif'};
+      }),
+      galleryRows:gallery.map(item=>{
+        const media=Array.isArray(item.mediaItems)?item.mediaItems:[];
+        const mediaCount=Number(item.mediaCount||media.length||1);
+        const videoCount=media.length?media.filter(x=>x?.type==='video').length:(item.type==='video'?1:0);
+        return {id:item.id,title:item.baslik||item.title||item.aciklama||'Galeri paylaşımı',uploader:item.yukleyenAd||item.kullaniciAdi||'—',target:item.hedefAdi||'—',mediaCount,videoCount,imageCount:Math.max(0,mediaCount-videoCount),date:timestamp(item.createdAt)};
+      }),
+      galleryMediaCount:gallery.reduce((sum,item)=>sum+Number(item.mediaCount||(Array.isArray(item.mediaItems)?item.mediaItems.length:1)),0),
+      galleryVideoCount:gallery.reduce((sum,item)=>{
+        const media=Array.isArray(item.mediaItems)?item.mediaItems:[];
+        return sum+(media.length?media.filter(x=>x?.type==='video').length:(item.type==='video'?1:0));
+      },0),
+      galleryImageCount:gallery.reduce((sum,item)=>{
+        const media=Array.isArray(item.mediaItems)?item.mediaItems:[];
+        const total=Number(item.mediaCount||media.length||1);
+        const videos=media.length?media.filter(x=>x?.type==='video').length:(item.type==='video'?1:0);
+        return sum+Math.max(0,total-videos);
+      },0),
       targetCount,readCount,readRate:targetCount?Math.round(readCount/targetCount*100):0,moduleRows};
   },[data,period,readStats,adminId]);
   const tabItems=[
