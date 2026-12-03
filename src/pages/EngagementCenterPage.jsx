@@ -4,7 +4,7 @@ import {
   Select, Space, Statistic, Table, Tabs, Tag, Tooltip, Typography,
 } from 'antd';
 import {
-  ActivityOutlined, AppstoreOutlined, BarChartOutlined, BellOutlined,
+  LineChartOutlined, AppstoreOutlined, BarChartOutlined, BellOutlined,
   CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, DownloadOutlined,
   EyeOutlined, FileSearchOutlined, FileTextOutlined, HeartOutlined,
   LineChartOutlined, MessageOutlined, PictureOutlined, ReadOutlined,
@@ -92,7 +92,7 @@ function OverviewTab() {
       <Row gutter={[14, 14]}>
         <Col xs={24} sm={12} xl={6}><MetricCard title="Bugün Aktif Kullanıcı" icon={<UserOutlined />} tone="#3A7BFF" note="Bugün uygulamayı açan farklı kişiler" /></Col>
         <Col xs={24} sm={12} xl={6}><MetricCard title="Son 7 Gün Aktif Kullanıcı" icon={<CalendarOutlined />} tone="#8E44AD" note="Son 7 günde en az bir giriş" /></Col>
-        <Col xs={24} sm={12} xl={6}><MetricCard title="Son 30 Gün Aktif Kullanıcı" icon={<ActivityOutlined />} tone="#20B45B" note="Son 30 günde en az bir giriş" /></Col>
+        <Col xs={24} sm={12} xl={6}><MetricCard title="Son 30 Gün Aktif Kullanıcı" icon={<LineChartOutlined />} tone="#20B45B" note="Son 30 günde en az bir giriş" /></Col>
         <Col xs={24} sm={12} xl={6}><MetricCard title="Toplam Uygulama Açılışı" icon={<RiseOutlined />} tone="#FF9F1C" note="Seçilen dönemdeki toplam açılış" /></Col>
       </Row>
 
@@ -103,7 +103,7 @@ function OverviewTab() {
           </PanelCard>
         </Col>
         <Col xs={24} xl={9}>
-          <PanelCard title="Kullanım Oranı" icon={<ActivityOutlined className="eng-purple" />}>
+          <PanelCard title="Kullanım Oranı" icon={<LineChartOutlined className="eng-purple" />}>
             <div className="eng-usage-empty">
               <Progress type="circle" percent={0} size={142} strokeColor="#20B45B" format={() => '—'} />
               <div className="eng-usage-legend">
@@ -220,7 +220,7 @@ function ReportsTab() {
     <div className="eng-section-toolbar"><div><Title level={5}>Detaylı raporlar</Title><Text type="secondary">Kurum kullanımını tarih ve kullanıcı grubuna göre inceleyin.</Text></div></div>
     <Row gutter={[14, 14]}>
       {[
-        { title: 'Uygulama kullanım raporu', desc: 'Günlük, haftalık ve aylık aktif kullanıcılar', icon: <ActivityOutlined /> },
+        { title: 'Uygulama kullanım raporu', desc: 'Günlük, haftalık ve aylık aktif kullanıcılar', icon: <LineChartOutlined /> },
         { title: 'Modül kullanım raporu', desc: 'Modüllerin kullanım sıklığı ve kullanıcı dağılımı', icon: <AppstoreOutlined /> },
         { title: 'İçerik etkileşim raporu', desc: 'Duyuru, galeri, etkinlik ve anket etkileşimleri', icon: <EyeOutlined /> },
         { title: 'Kullanıcı aktivite raporu', desc: 'Veli ve öğretmen giriş / aktiflik bilgileri', icon: <TeamOutlined /> },
@@ -240,7 +240,7 @@ export default function EngagementCenterPage() {
       <div className="eng-page-heading">
         <div className="eng-heading-copy">
           <div className="eng-breadcrumb"><Text type="secondary">Ana Sayfa</Text><span>›</span><Text strong>Kurum Etkileşim Merkezi</Text></div>
-          <div className="eng-title-row"><span className="eng-title-icon"><ActivityOutlined /></span><div><Title level={3}>Kurum Etkileşim Merkezi</Title><Text type="secondary">{kres?.ad || kres?.isim || 'Kurum'} · Uygulama kullanımı, modül etkileşimleri ve veli-öğretmen analizleri</Text></div></div>
+          <div className="eng-title-row"><span className="eng-title-icon"><LineChartOutlined /></span><div><Title level={3}>Kurum Etkileşim Merkezi</Title><Text type="secondary">{kres?.ad || kres?.isim || 'Kurum'} · Uygulama kullanımı, modül etkileşimleri ve veli-öğretmen analizleri</Text></div></div>
         </div>
         <Space wrap className="eng-heading-actions">
           <Select value={period} onChange={setPeriod} options={[{ value: 'today', label: 'Bugün' }, { value: '7', label: 'Son 7 Gün' }, { value: '30', label: 'Son 30 Gün' }]} style={{ minWidth: 150 }} />
