@@ -80,6 +80,36 @@ function ModuleList({ rows, least = false }) {
   </div>;
 }
 
+function AppUsageSummary({ usage, loading, error }) {
+  const periods = [
+    { key: 'daily', title: 'Bugün', subtitle: 'Bugünkü uygulama açılışları' },
+    { key: 'sevenDays', title: 'Son 7 Gün', subtitle: 'Son 7 gündeki uygulama açılışları' },
+    { key: 'thirtyDays', title: 'Son 30 Gün', subtitle: 'Son 30 gündeki uygulama açılışları' },
+  ];
+  if (error) return <Alert showIcon type="warning" message="Uygulama kullanım verileri alınamadı" description={error} />;
+  return <Row gutter={[14,14]} className="eng-app-usage-row">
+    {periods.map((item) => {
+      const value = usage?.[item.key] || {};
+      const rate = Math.max(0, Math.min(100, Number(value.rate || 0)));
+      return <Col xs={24} md={8} key={item.key}>
+        <Card className="eng-card eng-app-usage-card">
+          <div className="eng-app-usage-heading">
+            <div><Text type="secondary">{item.title}</Text><div><Text strong>{item.subtitle}</Text></div></div>
+            <span className="eng-title-icon"><LineChartOutlined /></span>
+          </div>
+          <Row gutter={12} className="eng-app-usage-stats">
+            <Col span={12}><Statistic title="Uygulama açılışı" value={loading ? 0 : Number(value.opens || 0)} loading={loading} /></Col>
+            <Col span={12}><Statistic title="Açan kullanıcı" value={loading ? 0 : Number(value.uniqueUsers || 0)} suffix={loading ? '' : `/${Number(value.totalUsers || 0)}`} loading={loading} /></Col>
+          </Row>
+          <div className="eng-app-usage-rate"><div><Text type="secondary">Kullanım oranı</Text><Text strong>{loading ? '—' : `${rate}%`}</Text></div>
+            <Progress percent={loading ? 0 : rate} showInfo={false} strokeColor="#20B45B" trailColor="#EEEAF8" />
+          </div>
+        </Card>
+      </Col>;
+    })}
+  </Row>;
+}
+
 function OverviewTab({ stats, loading, period }) {
   const usageRate = stats.userTotal ? Math.round(stats.activeUsers / stats.userTotal * 100) : 0;
   const tiles = [
@@ -199,6 +229,9 @@ export default function EngagementCenterPage() {
   const [period,setPeriod] = useState('30');
   const [data,setData] = useState({announcements:[],polls:[],messages:[],users:[],events:[],gallery:[]});
   const [readStats,setReadStats] = useState({});
+  const [appUsage,setAppUsage] = useState(null);
+  const [appUsageLoading,setAppUsageLoading] = useState(true);
+  const [appUsageError,setAppUsageError] = useState('');
   const [loading,setLoading] = useState(true);
   useEffect(()=>{
     if(!kresId){setLoading(false);return undefined;}
@@ -212,6 +245,20 @@ export default function EngagementCenterPage() {
     ));
     return ()=>unsubs.forEach(unsub=>unsub());
   },[kresId]);
+  useEffect(() => {
+    let cancelled = false;
+    if (!kresId) { setAppUsageLoading(false); return undefined; }
+    setAppUsageLoading(true);
+    setAppUsageError('');
+    httpsCallable(functions, 'getInstitutionAppUsageStats')({})
+      .then((result) => { if (!cancelled) setAppUsage(result.data || null); })
+      .catch((error) => {
+        console.error('Uygulama kullanım istatistikleri alınamadı:', error);
+        if (!cancelled) setAppUsageError(error?.message || 'Kullanım istatistikleri şu anda alınamıyor.');
+      })
+      .finally(() => { if (!cancelled) setAppUsageLoading(false); });
+    return () => { cancelled = true; };
+  }, [kresId]);
   useEffect(()=>{
     let cancelled=false;
     const recent=[...data.announcements].sort((a,b)=>timestamp(b.createdAt)-timestamp(a.createdAt)).slice(0,30);
@@ -274,7 +321,7 @@ export default function EngagementCenterPage() {
     <Tabs className="eng-main-tabs" activeKey={activeTab} onChange={setActiveTab} items={tabItems}/>
     <div className="eng-period-caption"><ClockCircleOutlined/> {periodLabel} · {loading?'Firebase verileri yükleniyor…':'Firebase verileri güncel'}</div>
     {loading?<div style={{padding:48,textAlign:'center'}}><Spin size="large"/></div>:!kresId?<Alert type="warning" showIcon message="Kurum bilgisi bulunamadı" description="Oturum kullanıcısının kurum kimliği okunamadı."/>:<>
-      {activeTab==='overview'&&<OverviewTab stats={periodData} loading={loading} period={period}/>}
+      {activeTab==='overview'&&<><AppUsageSummary usage={appUsage} loading={appUsageLoading} error={appUsageError}/><OverviewTab stats={periodData} loading={loading} period={period}/></>}
       {activeTab==='modules'&&<ModulesTab stats={periodData}/>}
       {activeTab==='content'&&<ContentTab stats={periodData}/>}
       {activeTab==='users'&&<UsersTab stats={periodData}/>}
