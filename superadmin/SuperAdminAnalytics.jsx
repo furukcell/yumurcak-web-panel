@@ -57,6 +57,24 @@ export default function SuperAdminAnalytics() {
   const appOpensToday = appOpenLogs.filter((x) => Number(x.timestamp) >= appOpenTodayStart);
   const appOpens7 = appOpenLogs.filter((x) => Number(x.timestamp) >= appOpen7Start);
   const appOpens30 = appOpenLogs.filter((x) => Number(x.timestamp) >= appOpen30Start);
+  const getOpenRate = useMemo(() => {
+    const denominator = kresId === 'all'
+      ? (snapshot?.users || []).length
+      : (snapshot?.usersByKres?.[kresId] || 0);
+    const count = (from) => new Set(appOpenLogs
+      .filter((x) => Number(x.timestamp) >= from)
+      .map((x) => x.kullaniciId || x.userId)
+      .filter(Boolean)).size;
+    const todayUsers = count(appOpenTodayStart);
+    const weekUsers = count(appOpen7Start);
+    const monthUsers = count(appOpen30Start);
+    return {
+      denominator,
+      today: { users: todayUsers, percent: denominator ? Math.round(todayUsers / denominator * 100) : 0 },
+      week: { users: weekUsers, percent: denominator ? Math.round(weekUsers / denominator * 100) : 0 },
+      month: { users: monthUsers, percent: denominator ? Math.round(monthUsers / denominator * 100) : 0 }
+    };
+  }, [appOpenLogs, appOpenTodayStart, appOpen7Start, appOpen30Start, snapshot, kresId]);
   const appOpenTrend = useMemo(() => Array.from({ length: 30 }, (_, index) => {
     const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - (29 - index));
     const from = d.getTime(); const rows = appOpenLogs.filter((x) => Number(x.timestamp) >= from && Number(x.timestamp) < from + DAY);
@@ -150,7 +168,21 @@ export default function SuperAdminAnalytics() {
       <Col xs={24} lg={17}><Card style={card} title={<span><RiseOutlined /> 30 Günlük Modül Kullanım Trendi</span>} extra={<Text type="secondary">Modül girişi / gün</Text>}>
         {trend.some((x) => x.events) ? <div style={{ height: 230, display: 'flex', alignItems: 'flex-end', gap: 4, padding: '18px 4px 8px', overflowX: 'auto' }}>{trend.map((x) => <div key={x.key} title={`${x.label}: ${x.events} aktivite, ${x.users} kullanıcı, ${x.institutions} kurum`} style={{ minWidth: 25, flex: 1, maxWidth: 42, height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', alignItems: 'center' }}><Text style={{ fontSize: 10, marginBottom: 4 }}>{x.events || ''}</Text><div style={{ width: '70%', minHeight: x.events ? 4 : 2, height: `${Math.max(1, x.events / trendMax * 100)}%`, background: 'linear-gradient(180deg,#1677ff,#69b1ff)', borderRadius: '6px 6px 2px 2px' }} /><Text type="secondary" style={{ fontSize: 9, marginTop: 5, whiteSpace: 'nowrap' }}>{x.label}</Text></div>)}</div> : <Empty description="Henüz trend verisi oluşmadı" />}
       </Card></Col>
-      <Col xs={24} lg={7}><Card style={card} title="Platform Kullanım Sağlığı"><div style={{ textAlign: 'center', padding: '12px 0 8px' }}><Progress type="circle" percent={overallHealth} size={150} /><div style={{ marginTop: 12 }}><Tag color={health(overallHealth).color}>{health(overallHealth).label}</Tag></div><Text type="secondary" style={{ display: 'block', marginTop: 8 }}>Kurumların ortalama kullanım skoru</Text></div></Card></Col>
+      <Col xs={24} lg={7}><Card style={card} title="Platform Kullanım Oranı" extra={<Tag color="blue">Benzersiz kullanıcı</Tag>}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 14, padding: '8px 2px' }}>
+          {[{ key: 'month', label: 'Son 30 gün', data: getOpenRate.month, color: '#16a34a' }, { key: 'week', label: 'Son 7 gün', data: getOpenRate.week, color: '#1677ff' }, { key: 'today', label: 'Bugün', data: getOpenRate.today, color: '#722ed1' }].map((item) => (
+            <div key={item.key}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 5 }}>
+                <Text type="secondary">{item.label}</Text>
+                <Text strong style={{ fontSize: 20, color: item.color }}>{item.data.percent}%</Text>
+              </div>
+              <Progress percent={item.data.percent} showInfo={false} strokeColor={item.color} />
+              <Text type="secondary" style={{ fontSize: 11 }}>{item.data.users} / {getOpenRate.denominator} kullanıcı uygulamayı açtı</Text>
+            </div>
+          ))}
+        </div>
+        <Text type="secondary" style={{ display: 'block', marginTop: 8, fontSize: 11 }}>Her kullanıcı ilgili dönemde en az bir kez açtıysa bir kez sayılır.</Text>
+      </Card></Col>
     </Row>
 
     <Card style={{ ...card, marginTop: 16 }} title={<span><CalendarOutlined /> Yıllık Kullanım — Ay Ay</span>} extra={<Select size="small" value={year} onChange={setYear} options={availableYears.map((y) => ({ value: y, label: `${y}` }))} />}>
