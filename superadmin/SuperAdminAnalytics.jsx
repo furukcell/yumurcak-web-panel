@@ -59,7 +59,7 @@ export default function SuperAdminAnalytics() {
   const appOpens30 = appOpenLogs.filter((x) => Number(x.timestamp) >= appOpen30Start);
   const getOpenRate = useMemo(() => {
     const denominator = kresId === 'all'
-      ? (snapshot?.users || []).length
+      ? Object.values(snapshot?.usersByKres || {}).reduce((sum, value) => sum + Number(value || 0), 0)
       : (snapshot?.usersByKres?.[kresId] || 0);
     const count = (from) => new Set(appOpenLogs
       .filter((x) => Number(x.timestamp) >= from)
