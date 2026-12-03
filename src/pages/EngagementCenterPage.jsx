@@ -7,7 +7,7 @@ import {
   LineChartOutlined, AppstoreOutlined, BarChartOutlined, BellOutlined,
   CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, DownloadOutlined,
   EyeOutlined, FileSearchOutlined, FileTextOutlined, HeartOutlined,
-  LineChartOutlined, MessageOutlined, PictureOutlined, ReadOutlined,
+  MessageOutlined, PictureOutlined, ReadOutlined,
   RiseOutlined, TeamOutlined, UserOutlined, WarningOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '../context/AuthContext';
