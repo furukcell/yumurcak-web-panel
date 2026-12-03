@@ -1,20 +1,56 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Alert, Avatar, Badge, Button, Card, Col, Empty, Progress, Row, Segmented,
-  Select, Space, Statistic, Table, Tabs, Tag, Tooltip, Typography,
+  Alert, Avatar, Button, Card, Col, Empty, Progress, Row, Select, Space,
+  Statistic, Table, Tabs, Tag, Tooltip, Typography, Spin,
 } from 'antd';
 import {
   LineChartOutlined, AppstoreOutlined, BarChartOutlined, BellOutlined,
   CalendarOutlined, CheckCircleOutlined, ClockCircleOutlined, DownloadOutlined,
   EyeOutlined, FileSearchOutlined, FileTextOutlined, HeartOutlined,
-  MessageOutlined, PictureOutlined, ReadOutlined,
-  RiseOutlined, TeamOutlined, UserOutlined, WarningOutlined,
+  MessageOutlined, PictureOutlined, ReadOutlined, RiseOutlined,
+  TeamOutlined, UserOutlined, WarningOutlined, FormOutlined,
 } from '@ant-design/icons';
+import { onValue, query, ref, orderByChild, equalTo } from 'firebase/database';
+import { httpsCallable } from 'firebase/functions';
+import { database, functions } from '../config/firebase';
 import { useAuth } from '../context/AuthContext';
 import { THEME } from '../theme';
+import { safeUnread } from '../utils/messageHelpers';
 import './EngagementCenterPage.css';
 
 const { Title, Text } = Typography;
+const obj = (v) => v && typeof v === 'object' ? v : {};
+const list = (v) => Object.entries(obj(v)).map(([id, item]) => ({ id, ...obj(item) }));
+const timestamp = (v) => {
+  if (typeof v === 'number') return v;
+  if (typeof v === 'string' && /^\\d{4}-\\d{2}-\\d{2}/.test(v)) return new Date(v).getTime();
+  const n = Number(v || 0);
+  return n > 0 && n < 1e12 ? n * 1000 : n;
+};
+const inPeriod = (v, period) => {
+  const time = timestamp(v);
+  if (!time) return false;
+  const now = new Date();
+  if (period === 'today') {
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    return time >= start && time <= Date.now();
+  }
+  const age = Date.now() - time;
+  return age >= 0 && age <= Number(period) * 86400000;
+};
+const PanelCard = ({ title, icon, extra, children, className = '' }) => (
+  <Card className={`eng-card ${className}`} title={<Space size={9}>{icon}<span>{title}</span></Space>} extra={extra}>{children}</Card>
+);
+const MetricCard = ({ title, icon, tone, note, value, loading }) => (
+  <Card className="eng-metric-card" bordered>
+    <div className="eng-metric-top">
+      <span className="eng-metric-icon" style={{ color: tone, background: `${tone}15` }}>{icon}</span>
+      <Text className="eng-metric-label">{title}</Text>
+    </div>
+    <div className="eng-metric-value">{loading ? '—' : Number(value || 0).toLocaleString('tr-TR')}</div>
+    <div className="eng-metric-foot"><Text type="secondary">{note}</Text><Tag bordered={false} color={loading ? 'default' : 'success'}>{loading ? 'Yükleniyor' : 'Canlı veri'}</Tag></div>
+  </Card>
+);
 
 const modules = [
   { key: 'messages', name: 'Mesajlar', icon: <MessageOutlined />, color: '#3A7BFF' },
@@ -28,233 +64,221 @@ const modules = [
   { key: 'documents', name: 'Belgeler', icon: <FileTextOutlined />, color: '#3A7BFF' },
 ];
 
-const emptyModuleRows = modules.map((item) => ({ ...item, users: null, views: null, rate: null }));
-const tabItems = [
-  { key: 'overview', label: <span><AppstoreOutlined /> Genel Bakış</span> },
-  { key: 'modules', label: <span><BarChartOutlined /> Modül Kullanımı</span> },
-  { key: 'content', label: <span><ReadOutlined /> İçerik Etkileşimleri</span> },
-  { key: 'users', label: <span><TeamOutlined /> Kullanıcı Analizi</span> },
-  { key: 'reports', label: <span><FileTextOutlined /> Detaylı Raporlar</span> },
-];
-
-function PanelCard({ title, icon, extra, children, className = '' }) {
-  return <Card className={`eng-card ${className}`} title={<Space size={9}>{icon}<span>{title}</span></Space>} extra={extra}>{children}</Card>;
+function ModuleList({ rows, least = false }) {
+  const visible = least ? [...rows].sort((a,b) => a.count-b.count).slice(0,5) : [...rows].sort((a,b) => b.count-a.count).slice(0,5);
+  const max = Math.max(1, ...visible.map(x => x.count));
+  return <div className="eng-module-list">
+    {visible.map((item,index) => <div className="eng-module-row" key={item.key}>
+      <span className={`eng-rank ${least ? 'is-low' : ''}`}>{index+1}</span>
+      <span className="eng-module-icon" style={{color:item.color,background:`${item.color}15`}}>{item.icon}</span>
+      <span className="eng-module-name">{item.name}</span>
+      <span className="eng-module-rate">{item.count}</span>
+      <Progress percent={Math.round(item.count/max*100)} showInfo={false} strokeColor={least ? '#F59E0B' : THEME.primary} trailColor="#EEEAF8" />
+      <Text type="secondary" className="eng-module-users">{item.note}</Text>
+    </div>)}
+    <Text type="secondary" className="eng-data-note">Kayıt sayılarıdır; uygulama açılışı/modül görüntülenmesi değildir.</Text>
+  </div>;
 }
 
-function MetricCard({ title, icon, tone, note }) {
-  return (
-    <Card className="eng-metric-card" bordered>
-      <div className="eng-metric-top">
-        <span className="eng-metric-icon" style={{ color: tone, background: `${tone}15` }}>{icon}</span>
-        <Text className="eng-metric-label">{title}</Text>
-      </div>
-      <div className="eng-metric-value">—</div>
-      <div className="eng-metric-foot"><Text type="secondary">{note}</Text><Tag bordered={false} color="default">Veri bekleniyor</Tag></div>
-    </Card>
-  );
-}
-
-function EmptyChart({ title = 'Henüz kullanım verisi yok', description = 'Mobil uygulamaya kullanım takibi eklendiğinde grafik burada otomatik oluşacak.' }) {
-  return (
-    <div className="eng-empty-chart">
-      <div className="eng-chart-placeholder">
-        {[34, 52, 42, 68, 48, 76, 58, 84, 63, 72, 54, 90].map((height, index) => (
-          <span key={index} style={{ height: `${height}%`, opacity: 0.22 + index * 0.035 }} />
-        ))}
-      </div>
-      <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={<><Text strong>{title}</Text><br /><Text type="secondary">{description}</Text></>} />
-    </div>
-  );
-}
-
-function ModuleList({ least = false }) {
-  const rows = least ? [...emptyModuleRows].reverse().slice(0, 5) : emptyModuleRows.slice(0, 5);
-  return (
-    <div className="eng-module-list">
-      {rows.map((item, index) => (
-        <div className="eng-module-row" key={item.key}>
-          <span className={`eng-rank ${least ? 'is-low' : ''}`}>{index + 1}</span>
-          <span className="eng-module-icon" style={{ color: item.color, background: `${item.color}15` }}>{item.icon}</span>
-          <span className="eng-module-name">{item.name}</span>
-          <span className="eng-module-rate">—</span>
-          <Progress percent={0} showInfo={false} strokeColor={least ? '#F59E0B' : THEME.primary} trailColor="#EEEAF8" />
-          <Text type="secondary" className="eng-module-users">— kullanıcı</Text>
+function OverviewTab({ stats, loading, period }) {
+  const usageRate = stats.userTotal ? Math.round(stats.activeUsers / stats.userTotal * 100) : 0;
+  const tiles = [
+    ['Duyurular', <BellOutlined />, '#FF4D6D', stats.announcements.length],
+    ['Galeri', <PictureOutlined />, '#3A7BFF', stats.gallery.length],
+    ['Etkinlikler', <CalendarOutlined />, '#FF9F1C', stats.events.length],
+    ['Anketler', <BarChartOutlined />, '#8E44AD', stats.pollAnswers],
+    ['Mesajlar', <MessageOutlined />, '#3A7BFF', stats.messages.length],
+  ];
+  return <div className="eng-tab-content">
+    <Row gutter={[14,14]}>
+      <Col xs={24} sm={12} xl={6}><MetricCard title="Aktif Veli" icon={<UserOutlined />} tone="#3A7BFF" value={stats.parents} loading={loading} note="Kayıtlı aktif veli hesabı" /></Col>
+      <Col xs={24} sm={12} xl={6}><MetricCard title="Aktif Öğretmen" icon={<TeamOutlined />} tone="#8E44AD" value={stats.teachers} loading={loading} note="Kayıtlı aktif öğretmen hesabı" /></Col>
+      <Col xs={24} sm={12} xl={6}><MetricCard title="Duyuru" icon={<BellOutlined />} tone="#20B45B" value={stats.announcements.length} loading={loading} note="Seçilen dönemde oluşturulan" /></Col>
+      <Col xs={24} sm={12} xl={6}><MetricCard title="Anket Yanıtı" icon={<BarChartOutlined />} tone="#FF9F1C" value={stats.pollAnswers} loading={loading} note="Seçilen dönemdeki anketlerde" /></Col>
+    </Row>
+    <Row gutter={[14,14]} className="eng-overview-charts">
+      <Col xs={24} xl={15}><PanelCard title="Modül Kullanımı (kayıt sayısı)" icon={<LineChartOutlined className="eng-purple" />}>
+        <ModuleList rows={stats.moduleRows} />
+      </PanelCard></Col>
+      <Col xs={24} xl={9}><PanelCard title="Duyuru Görüntülenme" icon={<EyeOutlined className="eng-purple" />}>
+        <div className="eng-usage-empty"><Progress type="circle" percent={stats.readRate} size={142} strokeColor="#20B45B" format={() => `${stats.readRate}%`} />
+          <div className="eng-usage-legend"><div>Görüntüleyen / Hedeflenen <b>{stats.readCount} / {stats.targetCount}</b></div><Text type="secondary">Mevcut duyuru okundu raporlarından hesaplanır.</Text></div>
         </div>
-      ))}
-      <Text type="secondary" className="eng-data-note">Sıralamalar, mobil kullanım kayıtları gelmeye başladığında hesaplanacak.</Text>
-    </div>
-  );
+      </PanelCard></Col>
+    </Row>
+    <Row gutter={[14,14]}>
+      <Col xs={24} xl={12}><PanelCard title="En Çok Kayıt Oluşturulan 5 Modül" icon={<RiseOutlined className="eng-gold" />}><ModuleList rows={stats.moduleRows} /></PanelCard></Col>
+      <Col xs={24} xl={12}><PanelCard title="En Az Kayıt Oluşturulan 5 Modül" icon={<WarningOutlined className="eng-orange" />}><ModuleList rows={stats.moduleRows} least /></PanelCard></Col>
+    </Row>
+    <Row gutter={[14,14]} className="eng-bottom-grid">
+      <Col xs={24} xl={14}><PanelCard title="İçerik Etkileşimleri" icon={<ReadOutlined className="eng-purple" />}>
+        <div className="eng-interaction-tiles">{tiles.map(([label,icon,color,value]) => <div className="eng-interaction-tile" key={label}><span style={{color}}>{icon}</span><b>{label}</b><strong>{Number(value||0).toLocaleString('tr-TR')}</strong><small>Seçilen dönem</small></div>)}</div>
+      </PanelCard></Col>
+      <Col xs={24} md={12} xl={5}><PanelCard title="Kullanıcı Analizi" icon={<TeamOutlined className="eng-purple" />}>
+        <div className="eng-role-card"><Avatar icon={<UserOutlined />} style={{background:'#EAF2FF',color:'#3A7BFF'}}/><span>Veliler</span><b>{stats.parents}</b><small>Aktif hesap</small></div>
+        <div className="eng-role-card"><Avatar icon={<TeamOutlined />} style={{background:'#F2EAFE',color:'#8E44AD'}}/><span>Öğretmenler</span><b>{stats.teachers}</b><small>Aktif hesap</small></div>
+      </PanelCard></Col>
+      <Col xs={24} md={12} xl={5}><PanelCard title="Dikkat Gerekenler" icon={<WarningOutlined className="eng-orange" />}>
+        <div className="eng-attention-empty"><CheckCircleOutlined /><Text type="secondary">{stats.unread > 0 ? `${stats.unread} okunmamış mesaj sayacı bulunuyor.` : 'Mevcut mesaj sayaçlarında okunmamış kayıt görünmüyor.'}</Text></div>
+      </PanelCard></Col>
+    </Row>
+  </div>;
 }
 
-function OverviewTab() {
-  return (
-    <div className="eng-tab-content">
-      <Row gutter={[14, 14]}>
-        <Col xs={24} sm={12} xl={6}><MetricCard title="Bugün Aktif Kullanıcı" icon={<UserOutlined />} tone="#3A7BFF" note="Bugün uygulamayı açan farklı kişiler" /></Col>
-        <Col xs={24} sm={12} xl={6}><MetricCard title="Son 7 Gün Aktif Kullanıcı" icon={<CalendarOutlined />} tone="#8E44AD" note="Son 7 günde en az bir giriş" /></Col>
-        <Col xs={24} sm={12} xl={6}><MetricCard title="Son 30 Gün Aktif Kullanıcı" icon={<LineChartOutlined />} tone="#20B45B" note="Son 30 günde en az bir giriş" /></Col>
-        <Col xs={24} sm={12} xl={6}><MetricCard title="Toplam Uygulama Açılışı" icon={<RiseOutlined />} tone="#FF9F1C" note="Seçilen dönemdeki toplam açılış" /></Col>
-      </Row>
-
-      <Row gutter={[14, 14]} className="eng-overview-charts">
-        <Col xs={24} xl={15}>
-          <PanelCard title="Uygulama Kullanım Trendi" icon={<LineChartOutlined className="eng-purple" />} extra={<Segmented options={['Günlük', '7 Günlük', '30 Günlük']} defaultValue="Günlük" />}>
-            <EmptyChart />
-          </PanelCard>
-        </Col>
-        <Col xs={24} xl={9}>
-          <PanelCard title="Kullanım Oranı" icon={<LineChartOutlined className="eng-purple" />}>
-            <div className="eng-usage-empty">
-              <Progress type="circle" percent={0} size={142} strokeColor="#20B45B" format={() => '—'} />
-              <div className="eng-usage-legend">
-                <div><span className="eng-dot" style={{ background: '#20B45B' }} /> Günlük kullanım <b>—</b></div>
-                <div><span className="eng-dot" style={{ background: '#3A7BFF' }} /> 7 günlük kullanım <b>—</b></div>
-                <div><span className="eng-dot" style={{ background: '#8E44AD' }} /> 30 günlük kullanım <b>—</b></div>
-                <Text type="secondary">Kullanıcı aktifliği hesaplanacak.</Text>
-              </div>
-            </div>
-          </PanelCard>
-        </Col>
-      </Row>
-
-      <Row gutter={[14, 14]}>
-        <Col xs={24} xl={12}><PanelCard title="En Çok Kullanılan 5 Modül" icon={<RiseOutlined className="eng-gold" />}><ModuleList /></PanelCard></Col>
-        <Col xs={24} xl={12}><PanelCard title="En Az Kullanılan 5 Modül" icon={<WarningOutlined className="eng-orange" />}><ModuleList least /></PanelCard></Col>
-      </Row>
-
-      <Row gutter={[14, 14]} className="eng-bottom-grid">
-        <Col xs={24} xl={14}>
-          <PanelCard title="İçerik Etkileşimleri" icon={<ReadOutlined className="eng-purple" />}>
-            <div className="eng-interaction-tiles">
-              {[
-                ['Duyurular', <BellOutlined />, '#FF4D6D'],
-                ['Galeri', <PictureOutlined />, '#3A7BFF'],
-                ['Etkinlikler', <CalendarOutlined />, '#FF9F1C'],
-                ['Anketler', <BarChartOutlined />, '#8E44AD'],
-                ['Mesajlar', <MessageOutlined />, '#3A7BFF'],
-              ].map(([label, icon, color]) => <div className="eng-interaction-tile" key={label}>
-                <span style={{ color }}>{icon}</span><b>{label}</b><strong>—</strong><small>Veri bekleniyor</small>
-              </div>)}
-            </div>
-          </PanelCard>
-        </Col>
-        <Col xs={24} md={12} xl={5}>
-          <PanelCard title="Kullanıcı Analizi" icon={<TeamOutlined className="eng-purple" />}>
-            <div className="eng-role-card"><Avatar icon={<UserOutlined />} style={{ background: '#EAF2FF', color: '#3A7BFF' }} /><span>Veliler</span><b>—</b><small>Aktif kullanıcı</small></div>
-            <div className="eng-role-card"><Avatar icon={<TeamOutlined />} style={{ background: '#F2EAFE', color: '#8E44AD' }} /><span>Öğretmenler</span><b>—</b><small>Aktif kullanıcı</small></div>
-          </PanelCard>
-        </Col>
-        <Col xs={24} md={12} xl={5}>
-          <PanelCard title="Dikkat Gerekenler" icon={<WarningOutlined className="eng-orange" />}>
-            <div className="eng-attention-empty"><CheckCircleOutlined /><Text type="secondary">Kullanım verileri oluştuğunda düşük katılım ve uzun süredir giriş yapmayan kullanıcılar burada gösterilecek.</Text></div>
-          </PanelCard>
-        </Col>
-      </Row>
-    </div>
-  );
-}
-
-function ModulesTab() {
+function ModulesTab({ stats }) {
   const [role, setRole] = useState('Tümü');
   return <div className="eng-tab-content">
-    <div className="eng-section-toolbar">
-      <div><Title level={5}>Modül bazlı kullanım</Title><Text type="secondary">Hangi özelliklerin ne sıklıkla kullanıldığını inceleyin.</Text></div>
-      <Select value={role} onChange={setRole} options={['Tümü', 'Veliler', 'Öğretmenler'].map((value) => ({ label: value, value }))} style={{ width: 150 }} />
+    <div className="eng-section-toolbar"><div><Title level={5}>Modül bazlı kayıt özeti</Title><Text type="secondary">Firebase'deki gerçek kayıtları modüllere göre inceleyin.</Text></div>
+      <Select value={role} onChange={setRole} options={['Tümü','Veliler','Öğretmenler'].map(value=>({label:value,value}))} style={{width:150}} />
     </div>
-    <Row gutter={[14, 14]}>
-      <Col xs={24} md={8}><MetricCard title="Toplam Modül Kullanımı" icon={<AppstoreOutlined />} tone="#6C3DEB" note={role === 'Tümü' ? 'Tüm kullanıcı rolleri' : role} /></Col>
-      <Col xs={24} md={8}><MetricCard title="Modül Kullanan Kişi" icon={<TeamOutlined />} tone="#20B45B" note="Benzersiz kullanıcı sayısı" /></Col>
-      <Col xs={24} md={8}><MetricCard title="Ortalama Kullanım" icon={<BarChartOutlined />} tone="#FF9F1C" note="Kullanıcı başına modül kullanımı" /></Col>
-    </Row>
-    <PanelCard title="Modül kullanım sıralaması" icon={<BarChartOutlined className="eng-purple" />}>
-      <Table rowKey="key" pagination={false} dataSource={emptyModuleRows} columns={[
-        { title: 'Modül', dataIndex: 'name', render: (_, row) => <Space><span style={{ color: row.color }}>{row.icon}</span><Text strong>{row.name}</Text></Space> },
-        { title: 'Benzersiz kullanıcı', dataIndex: 'users', render: () => '—' },
-        { title: 'Toplam kullanım', dataIndex: 'views', render: () => '—' },
-        { title: 'Aktif kullanıcı oranı', dataIndex: 'rate', render: () => <Progress percent={0} showInfo={false} /> },
-        { title: 'Durum', render: () => <Tag>Veri bekleniyor</Tag> },
-      ]} />
+    <PanelCard title="Modül kayıt sıralaması" icon={<BarChartOutlined className="eng-purple" />}>
+      <Table rowKey="key" pagination={false} dataSource={stats.moduleRows} columns={[
+        {title:'Modül',dataIndex:'name',render:(_,r)=><Space><span style={{color:r.color}}>{r.icon}</span><Text strong>{r.name}</Text></Space>},
+        {title:'Kayıt',dataIndex:'count',align:'right'},
+        {title:'Bilgi',dataIndex:'note'},
+      ]}/>
+      <Alert style={{marginTop:14}} showIcon type="info" message="Bu sayılar içerik/konuşma kayıtlarıdır. Gerçek modül açılış sayısı ve kullanıcı bazlı kullanım için mobil uygulamaya ayrıca analitik olayları eklenmelidir."/>
     </PanelCard>
-    <Alert showIcon type="info" message="Bu ekran mobil uygulamadan modül açılış kayıtları gelmeye başladığında gerçek sıralamaları gösterecek." />
   </div>;
 }
 
-function ContentTab() {
-  const contentRows = [
-    { key: 'announcements', name: 'Duyurular', icon: <BellOutlined />, status: 'Mevcut okundu bilgisi kullanılabilir.' },
-    { key: 'gallery', name: 'Galeri', icon: <PictureOutlined />, status: 'Görüntüleme takibi için mobil kayıt gerekli.' },
-    { key: 'events', name: 'Etkinlikler', icon: <CalendarOutlined />, status: 'Görüntüleme takibi için mobil kayıt gerekli.' },
-    { key: 'polls', name: 'Anketler', icon: <BarChartOutlined />, status: 'Yanıt kayıtları incelenerek raporlanacak.' },
-    { key: 'messages', name: 'Mesajlar', icon: <MessageOutlined />, status: 'Mevcut okundu / okunmadı alanları incelenecek.' },
-  ];
+function ContentTab({ stats }) {
   return <div className="eng-tab-content">
-    <div className="eng-section-toolbar"><div><Title level={5}>İçerik etkileşim özeti</Title><Text type="secondary">Paylaşılan içeriklerin veli ve öğretmenlere erişimini takip edin.</Text></div></div>
-    <Row gutter={[14, 14]}>{contentRows.map((item) => <Col xs={24} sm={12} xl={8} key={item.key}>
-      <Card className="eng-content-card"><div className="eng-content-icon">{item.icon}</div><Title level={5}>{item.name}</Title><Statistic value="—" suffix="%" /><Progress percent={0} showInfo={false} /><Text type="secondary">{item.status}</Text></Card>
-    </Col>)}</Row>
-  </div>;
-}
-
-function UsersTab() {
-  const columns = [
-    { title: 'Kullanıcı', dataIndex: 'name', render: () => <Space><Avatar size="small" icon={<UserOutlined />} /><span>—</span></Space> },
-    { title: 'Rol', dataIndex: 'role', render: () => '—' },
-    { title: 'Sınıf', dataIndex: 'className', render: () => '—' },
-    { title: 'Son giriş', dataIndex: 'lastSeen', render: () => '—' },
-    { title: 'Durum', render: () => <Tag>Veri bekleniyor</Tag> },
-  ];
-  return <div className="eng-tab-content">
-    <Row gutter={[14, 14]}>
-      <Col xs={24} md={12}><MetricCard title="Aktif Veliler" icon={<UserOutlined />} tone="#3A7BFF" note="Seçilen dönemde giriş yapanlar" /></Col>
-      <Col xs={24} md={12}><MetricCard title="Aktif Öğretmenler" icon={<TeamOutlined />} tone="#8E44AD" note="Seçilen dönemde giriş yapanlar" /></Col>
-    </Row>
-    <PanelCard title="Kullanıcı aktivite listesi" icon={<TeamOutlined className="eng-purple" />} extra={<Select defaultValue="all" style={{ width: 150 }} options={[{ value: 'all', label: 'Tüm kullanıcılar' }, { value: 'parent', label: 'Veliler' }, { value: 'teacher', label: 'Öğretmenler' }]} />}>
-      <Table rowKey="key" columns={columns} dataSource={[]} locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="Kullanıcı giriş kayıtları henüz bulunmuyor." /> }} pagination={{ pageSize: 8 }} />
+    <div className="eng-section-toolbar"><div><Title level={5}>İçerik etkileşim özeti</Title><Text type="secondary">Duyuru okunma ve anket yanıt kayıtları.</Text></div></div>
+    <PanelCard title="Duyuru okunma raporu" icon={<BellOutlined className="eng-purple" />}>
+      <Table rowKey="id" pagination={{pageSize:8}} dataSource={stats.announcementRows} columns={[
+        {title:'Duyuru',dataIndex:'title'}, {title:'Hedeflenen',dataIndex:'target'}, {title:'Görüntüleyen',dataIndex:'read'},
+        {title:'Oran',dataIndex:'rate',render:v=>v===null?'—':<Progress percent={v} size="small"/>}
+      ]}/>
     </PanelCard>
-    <Alert showIcon type="info" message="Son giriş ve aktiflik listesi, mobil uygulamanın oturum kayıtlarıyla beslenecek." />
+    <PanelCard title="Anket yanıtları" icon={<FormOutlined className="eng-purple" />}>
+      <Table rowKey="id" pagination={{pageSize:8}} dataSource={stats.pollRows} columns={[
+        {title:'Anket',dataIndex:'title'}, {title:'Yanıt sayısı',dataIndex:'answers'}, {title:'Durum',dataIndex:'status',render:v=><Tag color={v==='Aktif'?'green':'default'}>{v}</Tag>}
+      ]}/>
+    </PanelCard>
+    <Alert showIcon type="info" message="Galeri ve etkinlik görüntülenme geçmişi Firebase'de tutulmadığından görüntülenme sayısı gösterilmez; yalnızca mevcut kayıtlar sayılır."/>
   </div>;
 }
 
-function ReportsTab() {
+function UsersTab({ stats }) {
+  const rows = stats.users.map(u=>({...u,name:[u.ad,u.soyad].filter(Boolean).join(' ')||u.kullaniciAdi||u.email||u.id,role:u.rol==='veli'?'Veli':'Öğretmen'}));
   return <div className="eng-tab-content">
-    <div className="eng-section-toolbar"><div><Title level={5}>Detaylı raporlar</Title><Text type="secondary">Kurum kullanımını tarih ve kullanıcı grubuna göre inceleyin.</Text></div></div>
-    <Row gutter={[14, 14]}>
-      {[
-        { title: 'Uygulama kullanım raporu', desc: 'Günlük, haftalık ve aylık aktif kullanıcılar', icon: <LineChartOutlined /> },
-        { title: 'Modül kullanım raporu', desc: 'Modüllerin kullanım sıklığı ve kullanıcı dağılımı', icon: <AppstoreOutlined /> },
-        { title: 'İçerik etkileşim raporu', desc: 'Duyuru, galeri, etkinlik ve anket etkileşimleri', icon: <EyeOutlined /> },
-        { title: 'Kullanıcı aktivite raporu', desc: 'Veli ve öğretmen giriş / aktiflik bilgileri', icon: <TeamOutlined /> },
-      ].map((item) => <Col xs={24} md={12} key={item.title}><Card className="eng-report-card"><div className="eng-report-icon">{item.icon}</div><div><Text strong>{item.title}</Text><div><Text type="secondary">{item.desc}</Text></div><Tag color="default">Veri kaynağı bekleniyor</Tag></div><Button disabled icon={<DownloadOutlined />}>Dışa aktar</Button></Card></Col>)}
+    <Row gutter={[14,14]}>
+      <Col xs={24} md={12}><MetricCard title="Aktif Veliler" icon={<UserOutlined />} tone="#3A7BFF" value={stats.parents} note="Kayıtlı aktif hesap" /></Col>
+      <Col xs={24} md={12}><MetricCard title="Aktif Öğretmenler" icon={<TeamOutlined />} tone="#8E44AD" value={stats.teachers} note="Kayıtlı aktif hesap" /></Col>
     </Row>
+    <PanelCard title="Kullanıcı listesi" icon={<TeamOutlined className="eng-purple" />}>
+      <Table rowKey="id" pagination={{pageSize:10}} dataSource={rows} columns={[
+        {title:'Kullanıcı',dataIndex:'name',render:v=><Space><Avatar icon={<UserOutlined/>}/>{v}</Space>},
+        {title:'Rol',dataIndex:'role'}, {title:'Durum',render:()=> <Tag color="success">Aktif</Tag>}
+      ]} locale={{emptyText:<Empty description="Aktif veli veya öğretmen hesabı bulunamadı."/>}}/>
+    </PanelCard>
+    <Alert showIcon type="info" message="Son giriş zamanı kullanıcı kayıtlarında doğrulanmadığı için burada gösterilmez."/>
+  </div>;
+}
+
+function ReportsTab({ stats }) {
+  const rows = [
+    ['Duyuru',stats.announcements.length],['Anket',stats.polls.length],['Anket yanıtı',stats.pollAnswers],
+    ['Konuşma kaydı',stats.messages.length],['Etkinlik kaydı',stats.events.length],['Galeri kaydı',stats.gallery.length],
+    ['Okunmamış mesaj sayacı',stats.unread],
+  ].map(([name,value])=>({name,value}));
+  return <div className="eng-tab-content">
+    <div className="eng-section-toolbar"><div><Title level={5}>Detaylı raporlar</Title><Text type="secondary">Seçilen dönemdeki kurum kayıtlarının özeti.</Text></div></div>
+    <PanelCard title="Dönem özeti" icon={<FileTextOutlined className="eng-purple" />}>
+      <Table rowKey="name" pagination={false} dataSource={rows} columns={[{title:'Kalem',dataIndex:'name'},{title:'Adet',dataIndex:'value',align:'right'}]}/>
+    </PanelCard>
   </div>;
 }
 
 export default function EngagementCenterPage() {
-  const { kres } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
-  const [period, setPeriod] = useState('30');
-  const periodLabel = useMemo(() => ({ '7': 'Son 7 Gün', '30': 'Son 30 Gün', 'today': 'Bugün' }[period]), [period]);
-
-  return (
-    <div className="engagement-page">
-      <div className="eng-page-heading">
-        <div className="eng-heading-copy">
-          <div className="eng-breadcrumb"><Text type="secondary">Ana Sayfa</Text><span>›</span><Text strong>Kurum Etkileşim Merkezi</Text></div>
-          <div className="eng-title-row"><span className="eng-title-icon"><LineChartOutlined /></span><div><Title level={3}>Kurum Etkileşim Merkezi</Title><Text type="secondary">{kres?.ad || kres?.isim || 'Kurum'} · Uygulama kullanımı, modül etkileşimleri ve veli-öğretmen analizleri</Text></div></div>
-        </div>
-        <Space wrap className="eng-heading-actions">
-          <Select value={period} onChange={setPeriod} options={[{ value: 'today', label: 'Bugün' }, { value: '7', label: 'Son 7 Gün' }, { value: '30', label: 'Son 30 Gün' }]} style={{ minWidth: 150 }} />
-          <Tooltip title="Gerçek kullanım verileri bağlandığında rapor dışa aktarılabilecek"><Button type="primary" icon={<DownloadOutlined />} disabled>Raporu İndir</Button></Tooltip>
-        </Space>
+  const { kres, kullanici } = useAuth();
+  const kresId = kres?.id || kullanici?.kresId || kullanici?.kurumId || null;
+  const adminId = kullanici?.uid || kullanici?.id || '';
+  const [activeTab,setActiveTab] = useState('overview');
+  const [period,setPeriod] = useState('30');
+  const [data,setData] = useState({announcements:[],polls:[],messages:[],users:[],events:[],gallery:[]});
+  const [readStats,setReadStats] = useState({});
+  const [loading,setLoading] = useState(true);
+  useEffect(()=>{
+    if(!kresId){setLoading(false);return undefined;}
+    setLoading(true);
+    const sources=[['announcements','duyurular'],['polls','anketler'],['messages','mesajKonusmalari'],['users','kullanicilar'],['events','etkinlikler'],['gallery','galeri']];
+    let remaining=sources.length;
+    const unsubs=sources.map(([key,path])=>onValue(
+      query(ref(database,path),orderByChild('kresId'),equalTo(kresId)),
+      snap=>{setData(prev=>({...prev,[key]:list(snap.val())}));remaining-=1;if(remaining===0)setLoading(false);},
+      error=>{console.error('Etkileşim verisi okunamadı:',path,error);setData(prev=>({...prev,[key]:[]}));remaining-=1;if(remaining===0)setLoading(false);}
+    ));
+    return ()=>unsubs.forEach(unsub=>unsub());
+  },[kresId]);
+  useEffect(()=>{
+    let cancelled=false;
+    const recent=[...data.announcements].sort((a,b)=>timestamp(b.createdAt)-timestamp(a.createdAt)).slice(0,30);
+    if(!recent.length){setReadStats({});return undefined;}
+    const callable=httpsCallable(functions,'getAnnouncementReadStats');
+    Promise.all(recent.map(async item=>{
+      try{const result=await callable({announcementId:item.id});return [item.id,result.data||{}];}
+      catch(error){console.warn('Duyuru okunma raporu alınamadı:',item.id,error?.message);return [item.id,null];}
+    })).then(pairs=>{if(!cancelled)setReadStats(Object.fromEntries(pairs));});
+    return ()=>{cancelled=true;};
+  },[data.announcements]);
+  const periodData=useMemo(()=>{
+    const announcements=data.announcements.filter(x=>inPeriod(x.createdAt||x.tarih,period));
+    const polls=data.polls.filter(x=>inPeriod(x.createdAt||x.updatedAt,period));
+    const messages=data.messages.filter(x=>inPeriod(x.sonMesajAt||x.updatedAt||x.createdAt,period));
+    const events=data.events.filter(x=>inPeriod(x.createdAt,period));
+    const gallery=data.gallery.filter(x=>inPeriod(x.createdAt,period));
+    const activeUsers=data.users.filter(u=>u.aktif!==false&&(u.rol==='veli'||u.rol==='ogretmen'));
+    const parents=activeUsers.filter(u=>u.rol==='veli').length;
+    const teachers=activeUsers.filter(u=>u.rol==='ogretmen').length;
+    const pollAnswers=polls.reduce((sum,p)=>sum+Object.keys(obj(p.cevaplar||p.answers||p.responses)).length,0);
+    const unread=data.messages.reduce((sum,item)=>sum+safeUnread(item,adminId),0);
+    const announcementRows=announcements.map(a=>{
+      const s=readStats[a.id]||{};
+      const target=Number(s.hedeflenen||0),read=Number(s.goruntulenen||0);
+      return {id:a.id,title:a.baslik||a.title||'Duyuru',target:target||'—',read:read||'—',rate:target?Math.round(read/target*100):null};
+    });
+    const targetCount=announcements.reduce((n,a)=>n+Number(readStats[a.id]?.hedeflenen||0),0);
+    const readCount=announcements.reduce((n,a)=>n+Number(readStats[a.id]?.goruntulenen||0),0);
+    const moduleRows=[
+      {...modules.find(x=>x.key==='messages'),count:messages.length,note:'Konuşma kaydı'},
+      {...modules.find(x=>x.key==='announcements'),count:announcements.length,note:'Duyuru kaydı'},
+      {...modules.find(x=>x.key==='polls'),count:polls.length,note:'Anket kaydı'},
+      {...modules.find(x=>x.key==='events'),count:events.length,note:'Yeni etkinlik kaydı'},
+      {...modules.find(x=>x.key==='gallery'),count:gallery.length,note:'Galeri paylaşımı'},
+    ];
+    return {announcements,polls,messages,events,gallery,users:activeUsers,parents,teachers,userTotal:activeUsers.length,activeUsers:activeUsers.length,pollAnswers,unread,announcementRows,
+      pollRows:polls.map(p=>({id:p.id,title:p.baslik||p.title||'Anket',answers:Object.keys(obj(p.cevaplar||p.answers||p.responses)).length,status:p.aktif===false?'Pasif':'Aktif'})),
+      targetCount,readCount,readRate:targetCount?Math.round(readCount/targetCount*100):0,moduleRows};
+  },[data,period,readStats,adminId]);
+  const tabItems=[
+    {key:'overview',label:<span><AppstoreOutlined/> Genel Bakış</span>},
+    {key:'modules',label:<span><BarChartOutlined/> Modül Kullanımı</span>},
+    {key:'content',label:<span><ReadOutlined/> İçerik Etkileşimleri</span>},
+    {key:'users',label:<span><TeamOutlined/> Kullanıcı Analizi</span>},
+    {key:'reports',label:<span><FileTextOutlined/> Detaylı Raporlar</span>},
+  ];
+  const periodLabel=period==='today'?'Bugün':`Son ${period} Gün`;
+  return <div className="engagement-page">
+    <div className="eng-page-heading">
+      <div className="eng-heading-copy">
+        <div className="eng-breadcrumb"><Text type="secondary">Ana Sayfa</Text><span>›</span><Text strong>Kurum Etkileşim Merkezi</Text></div>
+        <div className="eng-title-row"><span className="eng-title-icon"><LineChartOutlined/></span><div><Title level={3}>Kurum Etkileşim Merkezi</Title><Text type="secondary">{kres?.ad||kres?.isim||'Kurum'} · Firebase canlı kurum verileri</Text></div></div>
       </div>
-
-      <Tabs className="eng-main-tabs" activeKey={activeTab} onChange={setActiveTab} items={tabItems.map((item) => ({ ...item, children: null }))} />
-      <div className="eng-period-caption"><ClockCircleOutlined /> {periodLabel} · Gerçek kullanım kayıtları bağlandığında veriler burada gösterilecek.</div>
-      {activeTab === 'overview' && <OverviewTab />}
-      {activeTab === 'modules' && <ModulesTab />}
-      {activeTab === 'content' && <ContentTab />}
-      {activeTab === 'users' && <UsersTab />}
-      {activeTab === 'reports' && <ReportsTab />}
+      <Space wrap className="eng-heading-actions">
+        <Select value={period} onChange={setPeriod} options={[{value:'today',label:'Bugün'},{value:'7',label:'Son 7 Gün'},{value:'30',label:'Son 30 Gün'}]} style={{minWidth:150}}/>
+        <Tooltip title="Rapor dışa aktarma sonraki geliştirme adımında etkinleştirilecek"><Button type="primary" icon={<DownloadOutlined/>} disabled>Raporu İndir</Button></Tooltip>
+      </Space>
     </div>
-  );
+    <Tabs className="eng-main-tabs" activeKey={activeTab} onChange={setActiveTab} items={tabItems}/>
+    <div className="eng-period-caption"><ClockCircleOutlined/> {periodLabel} · {loading?'Firebase verileri yükleniyor…':'Firebase verileri güncel'}</div>
+    {loading?<div style={{padding:48,textAlign:'center'}}><Spin size="large"/></div>:!kresId?<Alert type="warning" showIcon message="Kurum bilgisi bulunamadı" description="Oturum kullanıcısının kurum kimliği okunamadı."/>:<>
+      {activeTab==='overview'&&<OverviewTab stats={periodData} loading={loading} period={period}/>}
+      {activeTab==='modules'&&<ModulesTab stats={periodData}/>}
+      {activeTab==='content'&&<ContentTab stats={periodData}/>}
+      {activeTab==='users'&&<UsersTab stats={periodData}/>}
+      {activeTab==='reports'&&<ReportsTab stats={periodData}/>}
+    </>}
+  </div>;
 }
