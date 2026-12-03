@@ -158,7 +158,7 @@ function OverviewTab({ stats, loading, period }) {
 function ModulesTab({ stats }) {
   const [role, setRole] = useState('Tümü');
   return <div className="eng-tab-content">
-    <div className="eng-section-toolbar"><div><Title level={5}>Modül bazlı kayıt özeti</Title><Text type="secondary">Firebase'deki gerçek kayıtları modüllere göre inceleyin.</Text></div>
+    <div className="eng-section-toolbar"><div><Title level={5}>Modül bazlı kayıt özeti</Title><Text type="secondary">Kurum kayıtlarını modüllere göre inceleyin.</Text></div>
       <Select value={role} onChange={setRole} options={['Tümü','Veliler','Öğretmenler'].map(value=>({label:value,value}))} style={{width:150}} />
     </div>
     <PanelCard title="Modül kayıt sıralaması" icon={<BarChartOutlined className="eng-purple" />}>
@@ -167,7 +167,7 @@ function ModulesTab({ stats }) {
         {title:'Kayıt',dataIndex:'count',align:'right'},
         {title:'Bilgi',dataIndex:'note'},
       ]}/>
-      <Alert style={{marginTop:14}} showIcon type="info" message="Bu sayılar içerik/konuşma kayıtlarıdır. Gerçek modül açılış sayısı ve kullanıcı bazlı kullanım için mobil uygulamaya ayrıca analitik olayları eklenmelidir."/>
+      <Alert style={{marginTop:14}} showIcon type="info" message="Bu sayılar içerik ve konuşma kayıtlarını gösterir; gerçek modül açılışları ayrıca takip edilir."/>
     </PanelCard>
   </div>;
 }
@@ -362,7 +362,7 @@ export default function EngagementCenterPage() {
     <div className="eng-page-heading">
       <div className="eng-heading-copy">
         <div className="eng-breadcrumb"><Text type="secondary">Ana Sayfa</Text><span>›</span><Text strong>Kurum Etkileşim Merkezi</Text></div>
-        <div className="eng-title-row"><span className="eng-title-icon"><LineChartOutlined/></span><div><Title level={3}>Kurum Etkileşim Merkezi</Title><Text type="secondary">{kres?.ad||kres?.isim||'Kurum'} · Firebase canlı kurum verileri</Text></div></div>
+        <div className="eng-title-row"><span className="eng-title-icon"><LineChartOutlined/></span><div><Title level={3}>Kurum Etkileşim Merkezi</Title><Text type="secondary">{kres?.ad||kres?.isim||'Kurum'} · Güncel kurum verileri</Text></div></div>
       </div>
       <Space wrap className="eng-heading-actions">
         <Select value={period} onChange={setPeriod} options={[{value:'today',label:'Bugün'},{value:'7',label:'Son 7 Gün'},{value:'30',label:'Son 30 Gün'}]} style={{minWidth:150}}/>
@@ -370,7 +370,7 @@ export default function EngagementCenterPage() {
       </Space>
     </div>
     <Tabs className="eng-main-tabs" activeKey={activeTab} onChange={setActiveTab} items={tabItems}/>
-    <div className="eng-period-caption"><ClockCircleOutlined/> {periodLabel} · {loading?'Firebase verileri yükleniyor…':'Firebase verileri güncel'}</div>
+    <div className="eng-period-caption"><ClockCircleOutlined/> {periodLabel} · {loading?'Veriler yükleniyor…':'Veriler güncel'}</div>
     {loading?<div style={{padding:48,textAlign:'center'}}><Spin size="large"/></div>:!kresId?<Alert type="warning" showIcon message="Kurum bilgisi bulunamadı" description="Oturum kullanıcısının kurum kimliği okunamadı."/>:<>
       {activeTab==='overview'&&<><AppUsageSummary usage={appUsage} loading={appUsageLoading} error={appUsageError}/><OverviewTab stats={periodData} loading={loading} period={period}/></>}
       {activeTab==='modules'&&<ModulesTab stats={periodData}/>}
