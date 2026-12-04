@@ -14,7 +14,7 @@ import { deleteKullaniciHesabi } from '../utils/userDelete';
 const { Title, Text } = Typography;
 
 function whatsappTelefonuDuzenle(value) {
-  let digits = String(value || '').replace(/\\D/g, '');
+  let digits = String(value || '').replace(/\D/g, '');
   if (digits.startsWith('00')) digits = digits.slice(2);
   if (digits.startsWith('0')) digits = '9' + digits;
   else if (digits.length === 10 && digits.startsWith('5')) digits = '90' + digits;
