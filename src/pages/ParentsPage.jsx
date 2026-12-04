@@ -49,7 +49,7 @@ function veliHesapMesaji(veli, okulAdi) {
     'Keyifli kullanımlar dileriz. 🌸',
     '',
     okulAdi || 'Yumurcak Kreş',
-  ].join('\\n');
+  ].join('\n');
 }
 
 // Mobildeki VeliListScreen.js + VeliFormScreen.js'in web karşılığı.
