@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Typography, Table, Button, Drawer, Form, Input, Select, message, Empty, Tag, Popconfirm, Avatar, Space } from 'antd';
-import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined, EditOutlined, UserOutlined, PhoneOutlined, PrinterOutlined, WhatsAppOutlined } from '@ant-design/icons';
+import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined, EditOutlined, UserOutlined, PhoneOutlined, PrinterOutlined, WhatsAppOutlined, IdcardOutlined } from '@ant-design/icons';
 import { ref, onValue, get, update } from 'firebase/database';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { database } from '../config/firebase';
@@ -309,7 +309,7 @@ export default function ParentsPage() {
     { title: t('parents.username'), dataIndex: 'kullaniciAdi', key: 'kullaniciAdi', render: (v) => <Tag bordered={false} color='green'><UserOutlined /> @{v}</Tag> },
     { title: t('parents.phone'), dataIndex: 'telefon', key: 'telefon', render: (v, record) => {
       const phone = whatsappTelefonuDuzenle(v);
-      return <Space size={8}><span style={{ color: '#64748b' }}><PhoneOutlined style={{ marginRight: 8, color: '#16a34a' }} />{v}</span><Button type="text" size="small" disabled={!phone || !record.kullaniciAdi || record.kullaniciAdi === '-'} title={phone ? 'WhatsApp ile hesap bilgilerini gönder' : 'Geçerli telefon numarası yok'} icon={<WhatsAppOutlined style={{ color: '#25D366', fontSize: 18 }} />} onClick={(e) => { e.stopPropagation(); const messageText = veliHesapMesaji(record, kres?.ad || kres?.isim || kres?.kurumAdi); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`, '_blank', 'noopener,noreferrer'); }} /></Space>;
+      return <Space size={8}><span style={{ color: '#64748b' }}><PhoneOutlined style={{ marginRight: 8, color: '#16a34a' }} />{v}</span><Button type="text" size="small" disabled={!phone} title={phone ? 'WhatsApp sohbetini aç' : 'Geçerli telefon numarası yok'} icon={<WhatsAppOutlined style={{ color: '#25D366', fontSize: 18 }} />} onClick={(e) => { e.stopPropagation(); window.open(`https://wa.me/${phone}`, '_blank', 'noopener,noreferrer'); }} /><Button type="text" size="small" disabled={!phone || !record.kullaniciAdi || record.kullaniciAdi === '-'} title={phone ? 'Yumurcak hesap bilgilerini WhatsApp ile gönder' : 'Geçerli telefon numarası yok'} icon={<IdcardOutlined style={{ color: '#7c3aed', fontSize: 18 }} />} onClick={(e) => { e.stopPropagation(); const messageText = veliHesapMesaji(record, kres?.ad || kres?.isim || kres?.kurumAdi); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`, '_blank', 'noopener,noreferrer'); }} /></Space>;
     } },
     {
       title: t('parents.children'),
