@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Typography, Table, Button, Drawer, Form, Input, Select, message, Empty, Tag, Popconfirm, Avatar, Space } from 'antd';
-import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined, EditOutlined, UserOutlined, PhoneOutlined, PrinterOutlined } from '@ant-design/icons';
+import { PlusOutlined, EyeInvisibleOutlined, EyeTwoTone, DeleteOutlined, EditOutlined, UserOutlined, PhoneOutlined, PrinterOutlined, WhatsAppOutlined } from '@ant-design/icons';
 import { ref, onValue, get, update } from 'firebase/database';
 import { createUserWithEmailAndPassword, signOut } from 'firebase/auth';
 import { database } from '../config/firebase';
@@ -12,6 +12,45 @@ import { getSecondaryAuth, releaseSecondaryAuth } from '../utils/secondaryAuth';
 import { deleteKullaniciHesabi } from '../utils/userDelete';
 
 const { Title, Text } = Typography;
+
+function whatsappTelefonuDuzenle(value) {
+  let digits = String(value || '').replace(/\\D/g, '');
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.startsWith('0')) digits = '9' + digits;
+  else if (digits.length === 10 && digits.startsWith('5')) digits = '90' + digits;
+  return digits.length >= 10 && digits.length <= 15 ? digits : null;
+}
+
+function veliHesapMesaji(veli, okulAdi) {
+  const cocukAdlari = (veli.cocuklar || []).map((c) => c.ad).filter((ad) => ad && ad !== '-');
+  const ogrenciAdi = cocukAdlari.length ? cocukAdlari.join(', ') : 'öğrenciniz';
+  return [
+    `Merhaba ${veli.ad},`,
+    '',
+    `${ogrenciAdi} için Yumurcak Kreş mobil uygulamasındaki veli hesabınız oluşturulmuştur. 🎉`,
+    '',
+    'Çocuğunuzun günlük gelişimini, etkinliklerini, fotoğraflarını, duyuruları ve öğretmen bilgilendirmelerini artık uygulamamız üzerinden takip edebilirsiniz.',
+    '',
+    '📱 Uygulamayı indirmek için:',
+    '',
+    '🍎 iPhone (App Store):',
+    'https://apps.apple.com/tr/app/yumurcak-kre%C5%9F/id6804193733',
+    '',
+    '🤖 Android (Google Play):',
+    'https://play.google.com/store/apps/details?id=com.furukcell.yumurcakapp',
+    '',
+    '🔐 Veli Giriş Bilgileriniz',
+    '',
+    `Kullanıcı adı: ${veli.kullaniciAdi}`,
+    'Şifre: 123456',
+    '',
+    '⚠️ Güvenliğiniz için uygulamaya ilk giriş yaptıktan sonra profil bölümünden şifrenizi değiştirmenizi öneririz.',
+    '',
+    'Keyifli kullanımlar dileriz. 🌸',
+    '',
+    okulAdi || 'Yumurcak Kreş',
+  ].join('\\n');
+}
 
 // Mobildeki VeliListScreen.js + VeliFormScreen.js'in web karşılığı.
 export default function ParentsPage() {
@@ -268,7 +307,10 @@ export default function ParentsPage() {
   const columns = [
     { title: t('parents.name'), dataIndex: 'ad', key: 'ad', render: (v) => <Space size={10}><Avatar style={{ background: '#dcfce7', color: '#15803d', fontWeight: 700 }}>{(v || '?').charAt(0)}</Avatar><Text strong>{v}</Text></Space> },
     { title: t('parents.username'), dataIndex: 'kullaniciAdi', key: 'kullaniciAdi', render: (v) => <Tag bordered={false} color='green'><UserOutlined /> @{v}</Tag> },
-    { title: t('parents.phone'), dataIndex: 'telefon', key: 'telefon', render: (v) => <span style={{ color: '#64748b' }}><PhoneOutlined style={{ marginRight: 8, color: '#16a34a' }} />{v}</span> },
+    { title: t('parents.phone'), dataIndex: 'telefon', key: 'telefon', render: (v, record) => {
+      const phone = whatsappTelefonuDuzenle(v);
+      return <Space size={8}><span style={{ color: '#64748b' }}><PhoneOutlined style={{ marginRight: 8, color: '#16a34a' }} />{v}</span><Button type="text" size="small" disabled={!phone || !record.kullaniciAdi || record.kullaniciAdi === '-'} title={phone ? 'WhatsApp ile hesap bilgilerini gönder' : 'Geçerli telefon numarası yok'} icon={<WhatsAppOutlined style={{ color: '#25D366', fontSize: 18 }} />} onClick={(e) => { e.stopPropagation(); const messageText = veliHesapMesaji(record, kres?.ad || kres?.isim || kres?.kurumAdi); window.open(`https://wa.me/${phone}?text=${encodeURIComponent(messageText)}`, '_blank', 'noopener,noreferrer'); }} /></Space>;
+    } },
     {
       title: t('parents.children'),
       key: 'cocuklar',
