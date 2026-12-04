@@ -124,6 +124,7 @@ export default function SchedulePage() {
 
 function ClassScheduleEditor({ sinif, kresId, onBack }) {
   const { kullanici } = useAuth();
+  const { t } = useTranslation();
   const adminId = kullanici?.uid || kullanici?.id || null;
   const sinifId = sinif.id;
 
